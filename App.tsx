@@ -18,6 +18,7 @@ import { AccountScreen } from './src/screens/AccountScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { WebPageScreen } from './src/screens/WebPageScreen';
 import { WaitingRoomScreen } from './src/screens/WaitingRoomScreen';
+import { BestiaryScreen } from './src/screens/BestiaryScreen';
 import { UpdateRequiredScreen } from './src/screens/UpdateRequiredScreen';
 
 import { PhotoPickerHost } from './src/components/PhotoPickerHost';
@@ -132,6 +133,7 @@ export default function App() {
           <Stack.Screen name="ReportDone" component={ReportDoneScreen} options={{ title: 'Zgłoszenie', headerTitle: () => <HeaderBrand />, headerBackVisible: false, gestureEnabled: false }} />
           <Stack.Screen name="Letter" component={LetterScreen} options={{ title: 'Pismo' }} />
           <Stack.Screen name="QuotaInfo" component={QuotaInfoScreen} options={{ title: 'Limity' }} />
+          <Stack.Screen name="Bestiary" component={BestiaryScreen} options={{ title: 'Bestiariusz' }} />
           {/* leniwie: expo-camera przy imporcie wymaga modułu natywnego, a build bez niego ma działać (poza tym ekranem) */}
           <Stack.Screen name="WaitingCamera" getComponent={() => require('./src/screens/WaitingCameraScreen').WaitingCameraScreen} options={{ headerShown: false, title: 'Aparat' }} />
           <Stack.Screen name="WebPage" component={WebPageScreen} options={{ title: '' }} />

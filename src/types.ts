@@ -101,6 +101,10 @@ export type RecydywaInfo = {
   plateId: string;
   appsCnt: number;
   usersCnt: number;
+  // Ranga Bestiariusza (src/api/bestiary.ts), cała historia; brak u starszego backendu
+  yearsCnt?: number;
+  rarity?: { id: 'none' | 'egg' | 'common' | 'rare' | 'epic' | 'legendary'; label: string };
+  ancient?: boolean;
   // poniżej progu (appsCnt<2 lub usersCnt<2) `reports` zawiera tylko własne zgłoszenia
   sharedHistory: boolean;
   reports: RecydywaEntry[];

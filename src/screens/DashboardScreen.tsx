@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { fetchBestiary, type Bestiary } from '../api/bestiary';
 import { fetchDashboard, fmtInt, num, stripHtml, type DashBadge, type Dashboard } from '../api/dashboard';
 import { udConfig } from '../config';
 import { log } from '../lib/log';
@@ -8,6 +9,8 @@ import { externalUrl, openUdPage } from '../lib/openPage';
 import { patronem } from '../lib/sex';
 import { storeBilling } from '../lib/purchases';
 import { PATRON_BADGE_DESC } from '../lib/subscription';
+import { eggsText } from '../lib/bestiary';
+import { CreatureCard } from '../components/CreatureCard';
 import { plural } from '../lib/reports';
 import type { PhotoQuota } from '../api/udApi';
 import { ErrorScreen } from '../components/ErrorScreen';
@@ -117,8 +120,11 @@ export function DashboardScreen({ navigation }: any) {
   }, []);
 
   const [badge, setBadge] = useState<DashBadge | null>(null);
+  // Bestiariusz osobno od pulpitu: dodatek, którego błąd (np. starszy backend) nie może zasłonić pulpitu – null = brak sekcji.
+  const [bestiary, setBestiary] = useState<Bestiary | null>(null);
+  const loadBestiary = useCallback(() => { fetchBestiary().then((b) => { if (b) setBestiary(b); }); }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); loadBestiary(); }, [load, loadBestiary]);
   useEffect(() => { if (waitingRoomEnabled) useWaitingRoom.getState().hydrate(); }, []);
   const waitingCount = useWaitingRoom((st) => st.photos.filter((p) => !p.draftId).length);
 
@@ -141,7 +147,7 @@ export function DashboardScreen({ navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: ud.surfaceLow }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={ud.primary} />}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); loadBestiary(); }} tintColor={ud.primary} />}>
         {!d && !err ? <ActivityIndicator style={{ marginTop: 40 }} color={ud.primary} /> : null}
         {d ? (
           <>
@@ -185,6 +191,23 @@ export function DashboardScreen({ navigation }: any) {
                 <Stat value={`${fmtInt(num(s.mandates))} zł`} label="Kwota mandatów" highlight />
               </View>
             </Section>
+
+            {bestiary ? (
+              <Section>
+                <Eyebrow>Twój Bestiariusz</Eyebrow>
+                {bestiary.cards[0] ? (
+                  <View style={{ marginTop: 6 }}><CreatureCard card={bestiary.cards[0]} compact onPress={() => go('Bestiary')} /></View>
+                ) : null}
+                <Text style={{ color: ud.text, marginTop: 10, lineHeight: 21 }}>
+                  {bestiary.cards.length
+                    ? `${plural(bestiary.cards.length, ['stworzeń', 'stworzenie', 'stworzenia'])} (legendarne: ${bestiary.counts.legendary}, epickie: ${bestiary.counts.epic})${bestiary.eggs ? ` i ${eggsText(bestiary.eggs)} w gnieździe` : ''}.`
+                    : bestiary.eggs
+                      ? `Na razie ${eggsText(bestiary.eggs)} w gnieździe – wyklują się, gdy te auta zgłosi ktoś jeszcze.`
+                      : 'Auta zgłaszane przez kilka niezależnych osób stają się tu stworzeniami do kolekcji. Każde wysłane zgłoszenie składa jajo.'}
+                </Text>
+                <View style={{ marginTop: 10 }}><UdButton title="Otwórz Bestiariusz" variant="outline" pill onPress={() => go('Bestiary')} /></View>
+              </Section>
+            ) : null}
 
             {d.badges.length ? (
               <Section>

@@ -95,6 +95,28 @@ describe(`kontrakt API [${envName}]`, () => {
     expect(j.address).toEqual(expect.objectContaining({ address: expect.any(String), city: expect.any(String) }));
   });
 
+  test('GET /api/rest/user/bestiary – karty, jaja i liczniki', async () => {
+    const res = await api.get('/api/rest/user/bestiary');
+    expect(res.status).toBe(200);
+    const j = await res.json();
+    expect(Array.isArray(j.cards)).toBe(true);
+    expect(typeof j.eggs).toBe('number');
+    expect(j.counts).toEqual(expect.objectContaining({ common: expect.any(Number), rare: expect.any(Number), epic: expect.any(Number), legendary: expect.any(Number), ancient: expect.any(Number), firstTracker: expect.any(Number) }));
+    for (const c of j.cards.slice(0, 5)) {
+      expect(c).toEqual(expect.objectContaining({ plateId: expect.any(String), name: expect.any(String), seed: expect.any(Number), usersCnt: expect.any(Number), yearsCnt: expect.any(Number), appsCnt: expect.any(Number), ancient: expect.any(Boolean), myAppsCnt: expect.any(Number) }));
+      expect(c.rarity).toEqual(expect.objectContaining({ id: expect.any(String), label: expect.any(String) }));
+      expect(c.type).toEqual(expect.objectContaining({ id: expect.any(String), label: expect.any(String) }));
+      expect(Array.isArray(c.years)).toBe(true);
+      expect(c).toHaveProperty('trackerNo');
+      expect(c.usersCnt).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test('GET /api/rest/user/bestiary/{plateId} – 404 dla niezgłoszonej tablicy', async () => {
+    const res = await api.get('/api/rest/user/bestiary/ZZ0NIC0');
+    expect(res.status).toBe(404);
+  });
+
   test('GET /api/rest/photos/quota – obiekt limitu zdjęć', async () => {
     const res = await api.get('/api/rest/photos/quota');
     expect(res.status).toBe(200);

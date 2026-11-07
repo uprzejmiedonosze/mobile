@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { fetchBestiaryCard, type BestiaryReveal } from '../api/bestiary';
 import { fetchProfile } from '../api/user';
+import { CreatureCard } from '../components/CreatureCard';
+import { revealTitle } from '../lib/bestiary';
 import { openUdPage } from '../lib/openPage';
 import { storeBilling } from '../lib/purchases';
 import { plural } from '../lib/reports';
@@ -19,6 +22,18 @@ export function ReportDoneScreen({ navigation }: any) {
   useEffect(() => { fetchProfile().then((p) => setPatron(p.patronem)).catch(() => {}); }, []);
   // Zgłoszenie z poczekalni jest potwierdzone: lokalne kopie zdjęć nie są już potrzebne.
   useEffect(() => { if (results) useWaitingRoom.getState().removeDrafts(results.map((r) => r.app.id)); }, [results]);
+  // Bestiariusz: odsłonięcie karty dla każdego wysłanego zgłoszenia (przy „Oba” – dwie różne tablice). Tylko `sent`:
+  // przy manual/failed zgłoszenie jeszcze się nie liczy. Edycja istniejącego zgłoszenia – bez odsłonięcia.
+  const [reveals, setReveals] = useState<{ id: string; reveal: BestiaryReveal }[]>([]);
+  useEffect(() => {
+    if (!results) return;
+    let alive = true;
+    const sent = results.filter((r) => r.sendMode === 'sent' && !r.edited && r.app.carInfo?.plateId);
+    Promise.all(sent.map(async (r) => ({ id: r.app.id, reveal: await fetchBestiaryCard(r.app.carInfo!.plateId!) })))
+      .then((all) => { if (alive) setReveals(all.filter((x): x is { id: string; reveal: BestiaryReveal } => !!x.reveal)); });
+    return () => { alive = false; };
+  }, [results]);
+  const revealPending = !!results?.some((r) => !r.edited && (r.sendMode === 'manual' || r.sendMode === 'failed'));
   const waitingCount = useWaitingRoom((st) => st.photos.filter((p) => !p.draftId).length);
   const done = results ? (['failed', 'manual', 'not_requested', 'sent'] as const).map((m) => results.find((r) => r.sendMode === m)).find(Boolean) ?? results[0] : null; // status wg najgorszego wyniku
 
@@ -51,6 +66,23 @@ export function ReportDoneScreen({ navigation }: any) {
           <Text style={{ color: ud.muted, marginTop: 4 }}>Adresat: {app.recipient.isPolice ? '👮 ' : ''}{app.recipient.name}</Text>
         ) : null}
         <Text style={{ color: ud.muted, marginTop: 12 }}>To już Twoje {plural(appsCount, ['zgłoszeń', 'zgłoszenie', 'zgłoszenia'])}.</Text>
+
+        {reveals.map(({ id, reveal }) => (
+          <View key={id} style={{ marginTop: 20 }}>
+            {reveal.card ? (
+              <>
+                <Text style={{ fontFamily: ud.fontDisplay, color: ud.heading, fontSize: 20, marginBottom: 10 }}>
+                  {revealTitle(reveal.card)}
+                </Text>
+                <CreatureCard card={reveal.card} />
+              </>
+            ) : (
+              <Text style={{ color: ud.text, lineHeight: 21 }}>🥚 Nowe jajo w gnieździe: jesteś jedyną osobą, która zgłosiła to auto. Wykluje się, gdy zgłosi je ktoś jeszcze.</Text>
+            )}
+          </View>
+        ))}
+        {reveals.length ? <Text style={{ color: ud.primary, marginTop: 8 }} onPress={() => go('Bestiary')}>Zobacz cały Bestiariusz →</Text> : null}
+        {revealPending ? <Text style={{ color: ud.muted, marginTop: 12 }}>Karta w Bestiariuszu odsłoni się, gdy zgłoszenie zostanie wysłane.</Text> : null}
 
         {!isPatron ? (
           <Text style={{ color: ud.text, marginTop: 16 }}>
