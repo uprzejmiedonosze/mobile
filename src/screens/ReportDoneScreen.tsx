@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
+import { EGG_ART } from '../assets/bestiary';
 import { fetchBestiaryCard, type BestiaryReveal } from '../api/bestiary';
 import { fetchProfile } from '../api/user';
 import { CreatureCard } from '../components/CreatureCard';
@@ -77,7 +78,10 @@ export function ReportDoneScreen({ navigation }: any) {
                 <CreatureCard card={reveal.card} />
               </>
             ) : (
-              <Text style={{ color: ud.text, lineHeight: 21 }}>🥚 Nowe jajo w gnieździe: jesteś jedyną osobą, która zgłosiła to auto. Wykluje się, gdy zgłosi je ktoś jeszcze.</Text>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Image source={EGG_ART} style={{ width: 64, height: 64, borderRadius: 12 }} accessibilityIgnoresInvertColors />
+                <Text style={{ color: ud.text, lineHeight: 21, flex: 1 }}>Nowe jajo w gnieździe: jesteś jedyną osobą, która zgłosiła to auto. Wykluje się, gdy zgłosi je ktoś jeszcze.</Text>
+              </View>
             )}
           </View>
         ))}

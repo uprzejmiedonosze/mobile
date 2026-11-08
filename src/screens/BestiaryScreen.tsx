@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { fetchBestiary, type Bestiary, type BestiaryCard } from '../api/bestiary';
+import { EGG_ART } from '../assets/bestiary';
 import { CreatureCard } from '../components/CreatureCard';
 import { UdButton, UdTabs } from '../components/UD';
 import { eggsText, rarityStyle } from '../lib/bestiary';
@@ -44,7 +45,7 @@ export function BestiaryScreen({ navigation }: any) {
         {b ? (
           <>
             <Text style={{ color: ud.text, lineHeight: 21 }}>
-              Każde auto zgłoszone przez co najmniej dwie niezależne osoby staje się stworzeniem. Im więcej osób je zgłosiło, tym jest rzadsze; każdy rok zgłoszeń to kolejny słój.
+              Każde auto zgłoszone przez co najmniej dwie niezależne osoby staje się stworzeniem – recydywistą parkowania. Gatunek zależy od tego, gdzie najczęściej staje; im więcej osób je zgłosiło, tym jest rzadsze, a każdy rok zgłoszeń to kolejny słój.
             </Text>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
@@ -59,9 +60,12 @@ export function BestiaryScreen({ navigation }: any) {
               Wiekowe: {b.counts.ancient ?? 0} · Pierwsze odkrycia: {b.counts.firstTracker ?? 0}
             </Text>
 
-            <View style={{ backgroundColor: ud.surface, borderRadius: ud.radiusCard, padding: 14, marginTop: 14 }}>
-              <Text style={{ fontFamily: ud.fontBodyBold, color: ud.heading }}>🥚 Gniazdo: {eggsText(b.eggs)}</Text>
-              <Text style={{ color: ud.muted, marginTop: 4, lineHeight: 19 }}>Auta zgłoszone dotąd tylko przez Ciebie. Jajo wykluje się, gdy zgłosi je ktoś jeszcze – wtedy zostaniesz jego pierwszym tropicielem.</Text>
+            <View style={{ backgroundColor: ud.surface, borderRadius: ud.radiusCard, padding: 14, marginTop: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Image source={EGG_ART} style={{ width: 56, height: 56, borderRadius: 10 }} accessibilityIgnoresInvertColors />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: ud.fontBodyBold, color: ud.heading }}>Gniazdo: {eggsText(b.eggs)}</Text>
+                <Text style={{ color: ud.muted, marginTop: 4, lineHeight: 19 }}>Auta zgłoszone dotąd tylko przez Ciebie. Jajo wykluje się, gdy zgłosi je ktoś jeszcze – wtedy zostaniesz jego pierwszym tropicielem.</Text>
+              </View>
             </View>
 
             <View style={{ marginTop: 18, gap: 8 }}>

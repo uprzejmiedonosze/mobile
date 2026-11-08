@@ -15,11 +15,19 @@ const RARITY: Record<string, RarityStyle> = {
 export const rarityStyle = (id: string): RarityStyle => RARITY[id] ?? RARITY.common;
 
 // Ikona typu stworzenia (typ z dominującej kategorii wykroczeń, liczony w backendzie).
+// Ikona zastępcza, gdy gatunek nie ma jeszcze grafiki (src/assets/bestiary). Bez symbolu wózka – satyra dotyczy
+// zajmowania miejsca, nie osób z niepełnosprawnością.
 const TYPE_ICON: Record<string, string> = {
-  sidewalk: '🚶', green: '🌳', crossing: '🦓', disabled: '♿', intersection: '🚦',
+  sidewalk: '🚶', green: '🌳', crossing: '🦓', disabled: '🅿️', intersection: '🚦',
   stop: '🚌', bike: '🚲', sign: '⛔', heavy: '🚛', mystery: '❓',
 };
 export const typeIcon = (id: string): string => TYPE_ICON[id] ?? TYPE_ICON.mystery;
+
+// Która grafika dla karty: wariant Wiekowy gatunku → gatunek+rzadkość → sam gatunek → null (ikona zastępcza).
+export function artKey(type: string, rarity: string, ancient: boolean, available: (key: string) => boolean): string | null {
+  const candidates = [ancient ? `${type}-ancient` : null, `${type}-${rarity}`, type];
+  return candidates.find((k): k is string => !!k && available(k)) ?? null;
+}
 
 // Odcień tła „portretu” z seeda – to samo stworzenie ma zawsze ten sam kolor.
 export const seedHue = (seed: number): number => ((Math.abs(Math.trunc(seed)) % 360) + 360) % 360;

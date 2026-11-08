@@ -9,7 +9,7 @@
 - Formularze mówią, czego jeszcze brakuje, a błędy w danych konta pokazują się po wyjściu z pola.
 - Wygodniejsze pisanie: „Gotowe” nad klawiaturą iPhone’a przy dłuższych opisach, przechodzenie między polami konta i podpowiadanie danych.
 - Android: panel ze szczegółami zgłoszenia zamyka się krótkim pociągnięciem w dół.
-- Bestiariusz: auta zgłoszone przez kilka niezależnych osób stają się stworzeniami w Twojej kolekcji – im więcej osób je zgłosiło, tym rzadsze, a każdy rok zgłoszeń to kolejny słój. Po wysłaniu zgłoszenia odsłaniasz kartę stworzenia (albo jajo w gnieździe, gdy auto zgłosiłeś jako pierwszy), a podgląd kolekcji jest na pulpicie.
+- Bestiariusz: auta zgłoszone przez kilka niezależnych osób stają się stworzeniami w Twojej kolekcji – im więcej osób je zgłosiło, tym rzadsze, a każdy rok zgłoszeń to kolejny słój. Stworzenia mają ilustracje zależne od gatunku i rzadkości. Po wysłaniu zgłoszenia odsłaniasz kartę stworzenia (albo jajo w gnieździe, gdy auto zgłosiłeś jako pierwszy), a podgląd kolekcji jest na pulpicie.
 
 ## v1.4.0 — 2026-11-20
 
