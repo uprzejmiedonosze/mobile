@@ -8,6 +8,8 @@ import { refreshIdToken } from './firebaseAuth';
 import { useAuth } from '../store/useAuth';
 import { useAppUpdate } from '../store/useAppUpdate';
 import { clientHeaders } from '../lib/appVersion';
+import { parseServerSchema } from '../lib/apiSchema';
+import { useServer } from '../store/useServer';
 import { retryTransient } from '../lib/retry';
 import { USER_KEY_HEADER, userKey } from './userKey';
 
@@ -127,6 +129,9 @@ export async function authFetch(path: string, init?: RequestInit, opts?: { timeo
     const bearer = await validIdToken();
     res = await call(bearer, await userKey(bearer, { force: true }));
   }
+  // schemat backendu (X-UD-Server-Schema) – nowsza appka chowa to, czego starszy backend nie ma (lib/apiSchema.ts)
+  const serverSchema = parseServerSchema(res.headers?.get?.('X-UD-Server-Schema'));
+  if (serverSchema != null) useServer.getState().setSchema(serverSchema);
   if (res.status === 426) await handleUpgradeRequired(res);
   return res;
 }
