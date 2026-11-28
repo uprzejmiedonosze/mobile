@@ -2,7 +2,7 @@
 // Klient jest cienki: serwer robi OCR, dopasowanie do zgłoszeń i propozycję edycji – tu tylko wysyłamy skan i zatwierdzamy.
 // Analiza zużywa kredyty analizy zdjęć (1 na unikalną stronę), więc 402 obsługujemy jak przy zdjęciach (`isPhotoQuotaError`).
 import { File } from 'expo-file-system';
-import type { UdApp } from './apps';
+import type { AppImage, UdApp } from './apps';
 import { apiJson, authFetch, UPLOAD_TIMEOUT_MS } from './udApi';
 
 export type LetterOutcome =
@@ -43,6 +43,7 @@ export type LetterCandidate = {
   address: string | null;
   status: string | null;
   externalId: string | null;
+  contextImage?: AppImage | null; // zdjęcie kontekstu zgłoszenia (brak w starszym backendzie)
   score: number; // 0–100
   signals: Record<string, string | boolean>;
   proposal: LetterProposal;

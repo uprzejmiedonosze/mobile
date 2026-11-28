@@ -12,7 +12,7 @@ jest.mock('expo-file-system', () => ({ File: class { constructor(public uri: str
 import { analyzeLetter, applyLetter, type LetterAnalysis, type LetterCase, type LetterCaseResult, type LetterProposal } from '../src/api/letters';
 import { authFetch, isPhotoQuotaError, UPLOAD_TIMEOUT_MS } from '../src/api/udApi';
 import {
-  buildApplyBody, caseSummary, LETTER_LINK_LABEL, letterEntry, describeSignals, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline, outcomeLabel,
+  addressParts, buildApplyBody, caseSummary, compareCase, dateParts, scoreTone, LETTER_LINK_LABEL, letterEntry, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline, outcomeLabel,
 } from '../src/lib/letters';
 
 const mockedAuthFetch = authFetch as jest.Mock;
@@ -146,11 +146,36 @@ describe('lib/letters (prezentacja wyniku)', () => {
     expect(buildApplyBody(p, { useStatus: false, useExternalId: true, useNote: true, externalId: '   ', note: '' })).toEqual({});
   });
 
-  it('opisuje sygnały dopasowania po polsku', () => {
-    expect(describeSignals({ plate: 'fuzzy1', date: '±1d', address: 'streetAndNumber' })).toEqual(['nr rej. z literówką', 'data (±1 dzień)', 'ulica i numer']);
-    expect(describeSignals({ ud: 'exact' })).toEqual(['numer zgłoszenia UD']);
-    expect(describeSignals({ plate: 'exact', uniquePlate: true })).toEqual(['nr rej.', 'jedyne zgłoszenie z tym nr rej.']);
-    expect(describeSignals({})).toEqual([]);
+  const compare = (signals: Record<string, string | boolean>, c: Partial<LetterCase> = {}) =>
+    compareCase(theCase(c), { ...result('none').candidates[0], signals }).map((f) => `${f.key}:${f.state}`);
+
+  it('wskazuje, co się zgadza, a co nie (brak sygnału przy znanej wartości = niezgodność)', () => {
+    expect(compare({ plate: 'exact', date: 'exact', time: 'exact', address: 'streetAndNumber' }))
+      .toEqual(['plate:match', 'date:match', 'time:match', 'street:match', 'number:match']);
+    expect(compare({ plate: 'exact', address: 'street' }))
+      .toEqual(['plate:match', 'date:mismatch', 'time:mismatch', 'street:match', 'number:mismatch']);
+    expect(compare({ plate: 'fuzzy1', date: 'otherYear', time: 'near' }))
+      .toEqual(['plate:partial', 'date:partial', 'time:partial', 'street:mismatch', 'number:mismatch']);
+  });
+
+  it('nie ocenia pól, których pismo nie podaje; sama miejscowość tylko bez ulicy', () => {
+    const address = { street: null, number: null, city: 'Poznań' };
+    expect(compare({ address: 'city' }, { plate: null, date: null, time: null, address })).toEqual(['city:match']);
+    expect(compare({ ud: 'exact' }, { plate: null, date: null, time: null, address: { street: null, number: null, city: null } })).toEqual(['ud:match']);
+  });
+
+  it('tnie datę i adres zgłoszenia na kawałki do wyróżnienia', () => {
+    const date = dateParts('2025-10-24T18:17:00');
+    expect(date.find((p) => p.key === 'date')?.text).toBe('24.10.2025');
+    expect(date.find((p) => p.key === 'time')?.text).toBe('18:17');
+    expect(addressParts('Aleja Papieża Jana Pawła II 18, Szczecin')).toEqual([
+      { text: 'Aleja Papieża Jana Pawła II', key: 'street' }, { text: ' ' }, { text: '18', key: 'number' }, { text: ', ' }, { text: 'Szczecin', key: 'city' },
+    ]);
+    expect(addressParts('Plac Wolności')).toEqual([{ text: 'Plac Wolności', key: 'street' }]);
+  });
+
+  it('kolor paska według progów serwera', () => {
+    expect([91, 80, 79, 50, 49, 0].map(scoreTone)).toEqual(['match', 'match', 'partial', 'partial', 'mismatch', 'mismatch']);
   });
 
   it('streszcza sprawę z pisma, także bez roku i bez danych', () => {
@@ -170,8 +195,9 @@ describe('lib/letters (prezentacja wyniku)', () => {
   it('etykiety wyniku i dopasowania', () => {
     expect(outcomeLabel('fined')).toBe('Mandat / grzywna');
     expect(outcomeLabel('perpetrator_unknown')).toBe('Niewykrycie sprawcy');
-    expect(matchHeadline('match')).toBe('Znaleziono zgłoszenie');
-    expect(matchHeadline('candidates')).toBe('Wybierz właściwe zgłoszenie');
-    expect(matchHeadline('none')).toBe('Nie znaleziono pasującego zgłoszenia');
+    expect(matchHeadline('match', 1)).toBe('Znaleziono zgłoszenie');
+    expect(matchHeadline('candidates', 2)).toBe('Wybierz właściwe zgłoszenie');
+    expect(matchHeadline('none', 1)).toBe('Nie znaleziono dokładnie pasującego zgłoszenia, ale sprawdź te.');
+    expect(matchHeadline('none', 0)).toBe('Nie znaleziono pasującego zgłoszenia');
   });
 });

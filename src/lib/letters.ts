@@ -3,7 +3,7 @@
 import type { LetterApplyBody, LetterCandidate, LetterCase, LetterCaseResult, LetterKind, LetterMatchLevel, LetterOutcome, LetterProposal } from '../api/letters';
 import type { PhotoQuota } from '../api/udApi';
 import { isPatronTier } from './quotaNotice';
-import { fmtShortDate } from './reports';
+import { fmtLongDate, fmtShortDate } from './reports';
 
 export const LETTER_LINK_LABEL = 'Zeskanuj odpowiedź policji/SM';
 
@@ -37,27 +37,76 @@ export function kindNotice(kind: LetterKind, cases: number): string | null {
   return null;
 }
 
-export function matchHeadline(level: LetterMatchLevel): string {
+export function matchHeadline(level: LetterMatchLevel, candidates: number): string {
   if (level === 'match') return 'Znaleziono zgłoszenie';
   if (level === 'candidates') return 'Wybierz właściwe zgłoszenie';
-  return 'Nie znaleziono pasującego zgłoszenia';
+  return candidates ? 'Nie znaleziono dokładnie pasującego zgłoszenia, ale sprawdź te.' : 'Nie znaleziono pasującego zgłoszenia';
 }
 
-// Krótkie wyjaśnienie, dlaczego serwer uznał zgłoszenie za pasujące (z `signals`).
-export function describeSignals(signals: Record<string, string | boolean>): string[] {
-  const out: string[] = [];
-  if (signals.ud) out.push('numer zgłoszenia UD');
-  if (signals.externalId) out.push('numer sprawy');
-  const plate: Record<string, string> = { exact: 'nr rej.', confusable: 'nr rej. (mylone znaki)', masked: 'nr rej. (część zamazana)', fuzzy1: 'nr rej. z literówką', fuzzy2: 'nr rej. (podobny)' };
-  if (typeof signals.plate === 'string' && plate[signals.plate]) out.push(plate[signals.plate]);
-  const date: Record<string, string> = { exact: 'data', '±1d': 'data (±1 dzień)', '±3d': 'data (±3 dni)', swapped: 'data (dzień↔miesiąc)', sameMonth: 'ten sam miesiąc' };
-  if (typeof signals.date === 'string' && date[signals.date]) out.push(date[signals.date]);
-  if (signals.time) out.push('godzina');
-  const addr: Record<string, string> = { street: 'ulica', streetAndNumber: 'ulica i numer', city: 'miejscowość' };
-  if (typeof signals.address === 'string' && addr[signals.address]) out.push(addr[signals.address]);
-  if (signals.make) out.push('marka');
-  if (signals.uniquePlate) out.push('jedyne zgłoszenie z tym nr rej.');
+// Progi jak na backendzie (LetterMatcher.php: LEVEL_MATCH, LEVEL_CANDIDATES) – kolor paska zgadza się z nagłówkiem.
+export const scoreTone = (score: number): MatchState => (score >= 80 ? 'match' : score >= 50 ? 'partial' : 'mismatch');
+
+export type MatchState = 'match' | 'partial' | 'mismatch';
+export type MatchKey = 'ud' | 'externalId' | 'plate' | 'date' | 'time' | 'street' | 'number' | 'city' | 'make' | 'uniquePlate';
+export type MatchField = { key: MatchKey; state: MatchState; label: string };
+
+// Co w zgłoszeniu zgadza się z pismem, a co nie. Serwer w `signals` podaje tylko trafienia, więc niezgodność = pismo i zgłoszenie
+// mają daną wartość, a sygnału brak. Marki nie oceniamy negatywnie: odpowiedź nie mówi, czy zgłoszenie w ogóle ją zna.
+export function compareCase(c: LetterCase, cand: LetterCandidate): MatchField[] {
+  const s = cand.signals;
+  const out: MatchField[] = [];
+  const add = (key: MatchKey, state: MatchState, label: string) => out.push({ key, state, label });
+  if (s.ud) add('ud', 'match', 'numer zgłoszenia UD');
+  if (s.externalId) add('externalId', 'match', 'numer sprawy');
+
+  if (c.plate && cand.plate) {
+    const near: Record<string, string> = { confusable: 'nr rej. (mylone znaki)', masked: 'nr rej. (część zamazana)', fuzzy1: 'nr rej. z literówką', fuzzy2: 'nr rej. (podobny)' };
+    const kind = String(s.plate ?? '');
+    if (kind === 'exact') add('plate', 'match', 'nr rej.');
+    else if (near[kind]) add('plate', 'partial', near[kind]);
+    else add('plate', 'mismatch', 'nr rej.');
+  }
+  if (c.date && cand.date) {
+    const near: Record<string, string> = { '±1d': 'data (±1 dzień)', '±3d': 'data (±3 dni)', swapped: 'data (dzień↔miesiąc)', otherYear: 'data (inny rok)', sameMonth: 'ten sam miesiąc' };
+    const kind = String(s.date ?? '');
+    if (kind === 'exact') add('date', 'match', 'data');
+    else if (near[kind]) add('date', 'partial', near[kind]);
+    else add('date', 'mismatch', 'data');
+  }
+  if (c.time && cand.date) {
+    if (s.time === 'near') add('time', 'partial', 'godzina (w pobliżu)');
+    else add('time', s.time ? 'match' : 'mismatch', 'godzina');
+  }
+  if (cand.address) {
+    const { street, number, city } = c.address;
+    if (street) {
+      const hit = s.address === 'street' || s.address === 'streetAndNumber';
+      add('street', hit ? 'match' : 'mismatch', 'ulica');
+      if (number) add('number', s.address === 'streetAndNumber' ? 'match' : 'mismatch', 'nr domu');
+    } else if (city) add('city', s.address === 'city' ? 'match' : 'mismatch', 'miejscowość');
+  }
+  if (s.make) add('make', 'match', 'marka');
+  if (s.uniquePlate) add('uniquePlate', 'match', 'jedyne zgłoszenie z tym nr rej.');
   return out;
+}
+
+export type TextPart = { text: string; key?: MatchKey };
+
+// Data zgłoszenia i adres pocięte na kawałki, żeby dało się wyróżnić tylko to, co się nie zgadza.
+export function dateParts(iso: string): TextPart[] {
+  const long = fmtLongDate(iso);
+  const m = long.match(/^(.*?), (\d{1,2}:\d{2})(.*)$/);
+  return m ? [{ text: m[1], key: 'date' }, { text: ', ' }, { text: m[2], key: 'time' }, { text: m[3] }] : [{ text: long, key: 'date' }];
+}
+
+// „Aleja Jana Pawła II 18, Szczecin” → ulica, numer domu (ostatni wyraz z cyfrą przed przecinkiem), miejscowość.
+export function addressParts(address: string): TextPart[] {
+  const comma = address.indexOf(',');
+  const head = comma < 0 ? address : address.slice(0, comma);
+  const tail = comma < 0 ? '' : address.slice(comma + 1).trim();
+  const m = head.match(/^(.*\S)(\s+)(\d+\S*)$/);
+  const parts: TextPart[] = m ? [{ text: m[1], key: 'street' }, { text: m[2] }, { text: m[3], key: 'number' }] : [{ text: head, key: 'street' }];
+  return tail ? [...parts, { text: ', ' }, { text: tail, key: 'city' }] : parts;
 }
 
 // Zgłoszenie zaznaczone na starcie: tylko przy pewnym dopasowaniu (level=match); przy kandydatach decyduje użytkownik.

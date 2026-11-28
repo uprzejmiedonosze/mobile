@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
-import { fetchStatuses, type StatusDef } from '../api/apps';
+import { fetchStatuses, imageUrl, type StatusDef, type UdApp } from '../api/apps';
 import { analyzeLetter, applyLetter, type LetterAnalysis, type LetterCandidate, type LetterCaseResult } from '../api/letters';
 import { isPhotoQuotaError } from '../api/udApi';
 import { fetchProfile } from '../api/user';
 import { MultilineInput } from '../components/MultilineInput';
+import { ImageViewer } from '../components/ImageViewer';
 import { PhotoQuotaNotice } from '../components/PhotoQuotaNotice';
 import { UdButton, UdCard, UdTabs } from '../components/UD';
 import { goTab } from '../lib/goTab';
 import { ensureAiConsent } from '../lib/aiConsent';
 import { pickPhotos, takePhoto } from '../lib/gallery';
 import {
-  buildApplyBody, caseSummary, describeSignals, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline,
-  outcomeLabel, type ProposalDraft,
+  addressParts, buildApplyBody, caseSummary, compareCase, dateParts, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline,
+  outcomeLabel, scoreTone, type MatchState, type ProposalDraft, type TextPart,
 } from '../lib/letters';
 import { log } from '../lib/log';
-import { fmtShortDate, fmtLongDate } from '../lib/reports';
+import { fmtShortDate } from '../lib/reports';
 import { downscale } from '../lib/resize';
 import { PATRONEM_DEFAULT } from '../lib/sex';
 import { usePhotoQuota } from '../lib/usePhotoQuota';
@@ -33,6 +34,75 @@ const Row = ({ on, onChange, title, children }: { on: boolean; onChange: (v: boo
     {children}
   </View>
 );
+
+const TONE: Record<MatchState, { color: string; bg: string; mark: string; spoken: string }> = {
+  match: { color: ud.primaryDark, bg: '#d5eadf', mark: '✓', spoken: 'zgodne' },
+  partial: { color: '#8a5000', bg: '#fdebc8', mark: '≈', spoken: 'częściowo zgodne' },
+  mismatch: { color: '#b3261e', bg: '#fbdcda', mark: '✗', spoken: 'niezgodne' },
+};
+const BAR_COLOR: Record<MatchState, string> = { match: ud.primary, partial: ud.plateUnverified, mismatch: ud.plateVerified };
+
+function ScoreBar({ score }: { score: number }) {
+  const value = Math.max(0, Math.min(100, score));
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Dopasowanie" accessibilityValue={{ min: 0, max: 100, now: value }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+      <View style={{ flex: 1, height: 10, borderRadius: ud.radiusPill, backgroundColor: ud.lockedBg, overflow: 'hidden' }}>
+        <View style={{ width: `${value}%`, height: '100%', backgroundColor: BAR_COLOR[scoreTone(value)] }} />
+      </View>
+      <Text style={{ color: ud.heading, fontFamily: ud.fontBodyBold, minWidth: 44, textAlign: 'right' }}>{`${value}%`}</Text>
+    </View>
+  );
+}
+
+// Zgłoszenie do wyboru: zdjęcie kontekstu, dane z wyróżnionymi różnicami względem pisma, pasek dopasowania i lista zgodności.
+function CandidateCard({ cand, letterCase, status, selected, onSelect }: { cand: LetterCandidate; letterCase: LetterCaseResult['case']; status: string; selected: boolean; onSelect: () => void }) {
+  const [zoom, setZoom] = useState<number | null>(null);
+  const fields = compareCase(letterCase, cand);
+  const app = cand as unknown as UdApp; // imageUrl bierze z aplikacji tylko wersję zdjęcia; kandydat jej nie ma
+  const thumb = imageUrl(cand.contextImage ?? undefined, app);
+  const full = imageUrl(cand.contextImage ?? undefined, app, true);
+  // wyróżniamy tylko różnice – zgodne kawałki zostają zwykłym tekstem
+  const parts = (list: TextPart[]) => list.map((p, i) => {
+    const f = fields.find((x) => x.key === p.key);
+    return f && f.state !== 'match'
+      ? <Text key={i} style={{ color: TONE[f.state].color, backgroundColor: TONE[f.state].bg, fontFamily: ud.fontBodyBold }}>{p.text}</Text>
+      : <Text key={i}>{p.text}</Text>;
+  });
+  return (
+    <>
+      <Pressable onPress={onSelect} accessibilityRole="radio" accessibilityState={{ selected }}
+        style={{ marginTop: 8, padding: 10, borderRadius: ud.radiusButton, borderWidth: 2, borderColor: selected ? ud.primary : ud.hairline, backgroundColor: selected ? ud.primaryContainer : ud.surface }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {thumb ? (
+            <Pressable onPress={() => setZoom(0)} accessibilityRole="imagebutton" accessibilityLabel="Powiększ zdjęcie kontekstu">
+              <Image source={{ uri: thumb }} resizeMode="cover" style={{ width: 80, height: 80, borderRadius: ud.radiusSm, backgroundColor: ud.surfaceCream }} />
+            </Pressable>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: ud.heading, fontFamily: ud.fontBodyBold }}>
+              {parts([...(cand.number ? [{ text: cand.plate ? `${cand.number} · ` : cand.number }] : []), ...(cand.plate ? [{ text: cand.plate, key: 'plate' as const }] : [])])}
+            </Text>
+            <Text style={{ color: ud.text }}>
+              {parts([...(cand.date ? dateParts(cand.date) : []), ...(cand.date && cand.address ? [{ text: ' · ' }] : []), ...(cand.address ? addressParts(cand.address) : [])])}
+            </Text>
+            <Text style={{ color: ud.muted, fontSize: 12, marginTop: 2 }}>{`Status: ${status}${cand.externalId ? ` · sprawa ${cand.externalId}` : ''}`}</Text>
+          </View>
+        </View>
+        <ScoreBar score={cand.score} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {fields.map((f) => (
+            <View key={f.key} accessible accessibilityLabel={`${f.label}: ${TONE[f.state].spoken}`} style={{ borderRadius: ud.radiusPill, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: TONE[f.state].bg }}>
+              <Text style={{ color: TONE[f.state].color, fontSize: 12, fontFamily: ud.fontBodyBold }}>{`${TONE[f.state].mark} ${f.label}`}</Text>
+            </View>
+          ))}
+        </View>
+      </Pressable>
+      {/* poza kartą: dotknięcia w podglądzie nie mogą wybierać zgłoszenia (reset propozycji) */}
+      {full ? <ImageViewer urls={[full]} index={zoom} onClose={() => setZoom(null)} /> : null}
+    </>
+  );
+}
 
 // Jedna sprawa z pisma: wybór zgłoszenia (kandydaci z serwera) + edytowalna propozycja (status, numer sprawy, notatka) + „Zastosuj”.
 function CaseCard({ result, letter, statuses }: { result: LetterCaseResult; letter: LetterAnalysis['letter']; statuses: Record<string, StatusDef> }) {
@@ -77,26 +147,15 @@ function CaseCard({ result, letter, statuses }: { result: LetterCaseResult; lett
         </Text>
       ) : null}
 
-      <Text style={{ color: ud.primary, fontFamily: ud.fontBodyBold, marginTop: 14 }}>{matchHeadline(result.match.level)}</Text>
+      <Text style={{ color: ud.primary, fontFamily: ud.fontBodyBold, marginTop: 14 }}>{matchHeadline(result.match.level, result.candidates.length)}</Text>
       {result.candidates.length === 0 ? (
         <Text style={{ color: ud.muted, marginTop: 4, lineHeight: 20 }}>
           Żadne z Twoich zgłoszeń nie pasuje do tej sprawy. Sprawdź numer rejestracyjny i datę w piśmie albo wyszukaj zgłoszenie na liście.
         </Text>
       ) : null}
-      {result.candidates.map((c) => {
-        const on = c.appId === pick;
-        return (
-          <Pressable key={c.appId} onPress={() => select(c)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-            style={{ marginTop: 8, padding: 10, borderRadius: ud.radiusButton, borderWidth: 2, borderColor: on ? ud.primary : ud.hairline, backgroundColor: on ? ud.primaryContainer : ud.surface }}>
-            <Text style={{ color: ud.heading, fontFamily: ud.fontBodyBold }}>{[c.number, c.plate].filter(Boolean).join(' · ')}</Text>
-            <Text style={{ color: ud.text }}>{[c.date ? fmtLongDate(c.date) : null, c.address].filter(Boolean).join(' · ')}</Text>
-            <Text style={{ color: ud.muted, fontSize: 12, marginTop: 2 }}>
-              {`Status: ${name(c.status)}${c.externalId ? ` · sprawa ${c.externalId}` : ''}`}
-            </Text>
-            <Text style={{ color: ud.muted, fontSize: 12 }}>{`Zgodność ${c.score}%: ${describeSignals(c.signals).join(', ') || '—'}`}</Text>
-          </Pressable>
-        );
-      })}
+      {result.candidates.map((c) => (
+        <CandidateCard key={c.appId} cand={c} letterCase={result.case} status={name(c.status)} selected={c.appId === pick} onSelect={() => select(c)} />
+      ))}
 
       {cand && draft && p ? (
         <View style={{ marginTop: 6 }}>
@@ -144,6 +203,8 @@ function CaseCard({ result, letter, statuses }: { result: LetterCaseResult; lett
 export function LetterScreen({ navigation }: any) {
   const go = (r: string) => goTab(navigation, r);
   const [uri, setUri] = useState<string | null>(null);
+  const [ratio, setRatio] = useState(3 / 4); // proporcje zdjęcia pisma (szer./wys.) – poziome ma zostać poziome
+  const [zoom, setZoom] = useState<number | null>(null);
   const [analysis, setAnalysis] = useState<LetterAnalysis | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; quota: boolean } | null>(null);
@@ -164,6 +225,7 @@ export function LetterScreen({ navigation }: any) {
     setUri(photo); setBusy(true); setError(null); setAnalysis(null);
     try {
       const scaled = await downscale(photo);
+      setRatio(scaled.width / scaled.height);
       setAnalysis(await analyzeLetter(scaled.uri));
       refresh(); // kredyt został zużyty
     } catch (e: any) {
@@ -205,13 +267,18 @@ export function LetterScreen({ navigation }: any) {
               <PhotoQuotaNotice quota={quota} patronem={patron} onMore={() => navigation.navigate('QuotaInfo')} />
             </View>
             <UdButton title="Zrób zdjęcie pisma" onPress={() => add('camera')} />
-            <UdButton title="Wybierz z galerii" variant="outline" onPress={() => add('gallery')} />
+            <Pressable onPress={() => add('gallery')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 6 }}>
+              <Text style={{ color: ud.primary, fontFamily: ud.fontBodyBold, textDecorationLine: 'underline' }}>Wybierz z galerii</Text>
+            </Pressable>
           </>
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Image source={{ uri }} style={{ width: 84, height: 112, borderRadius: ud.radiusSm, backgroundColor: ud.surfaceCream }} />
+          <View>
+            <Pressable onPress={() => setZoom(0)} accessibilityRole="imagebutton" accessibilityLabel="Powiększ zdjęcie pisma"
+              style={ratio >= 1 ? { width: '100%', aspectRatio: ratio } : { height: 200, aspectRatio: ratio }}>
+              <Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: '100%', borderRadius: ud.radiusSm }} />
+            </Pressable>
             {busy ? (
-              <View style={{ flex: 1 }}>
+              <View style={{ marginTop: 12 }}>
                 <ActivityIndicator color={ud.primary} style={{ alignSelf: 'flex-start' }} />
                 <Text style={{ color: ud.muted, marginTop: 8, lineHeight: 20 }}>Czytam pismo… to może potrwać kilkanaście sekund.</Text>
               </View>
@@ -241,6 +308,7 @@ export function LetterScreen({ navigation }: any) {
         ) : null}
       </ScrollView>
       <UdTabs current="Letter" navigate={go} />
+      {uri ? <ImageViewer urls={[uri]} index={zoom} onClose={() => setZoom(null)} /> : null}
     </KeyboardAvoidingView>
   );
 }
