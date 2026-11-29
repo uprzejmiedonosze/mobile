@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+## v1.5.1 — 2026-11-29
+
 - Skaner pism: sprawa podana w piśmie tylko numerem UD pokazuje ten numer.
 - Skaner pism: przy każdym zgłoszeniu widać pasek dopasowania i co się zgadza z pismem, a co nie; gdy brak dokładnego trafienia, aplikacja zachęca do sprawdzenia podobnych zgłoszeń. Pokazywane jest też zdjęcie kontekstowe zgłoszenia.
 - Skaner pism: poziome zdjęcie pisma nie jest już przycinane do pionowej ramki i można je powiększyć. „Wybierz z galerii” jest teraz linkiem pod przyciskiem aparatu.

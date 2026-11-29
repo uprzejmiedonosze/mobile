@@ -1,0 +1,5 @@
+• Skaner pism: pasek dopasowania, co się zgadza z pismem, a co nie, zdjęcie kontekstowe; bez trafienia – podobne do sprawdzenia
+• Skaner pokazuje sprawę podaną samym numerem UD
+• Poziome zdjęcie nie jest przycinane i można je powiększyć; „Wybierz z galerii” to link pod aparatem
+• Dolne menu znika przy klawiaturze, także na Koncie
+• Klawiatura nie zasłania pól „Numer sprawy” i „Uwagi”
