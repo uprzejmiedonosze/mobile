@@ -182,6 +182,8 @@ describe('lib/letters (prezentacja wyniku)', () => {
     expect(caseSummary(theCase())).toBe('XO8T372 · 06.03.2026 08:10 · Przełajowa 14, Poznań');
     expect(caseSummary(theCase({ plate: null, date: '--09-16', time: null, address: { street: null, number: null, city: 'Kraków' } }))).toBe('16.09 · Kraków');
     expect(caseSummary(theCase({ plate: null, date: null, time: null, address: { street: null, number: null, city: null } }))).toBe('Brak danych identyfikujących w piśmie');
+    const onlyUd = { ...theCase().ids, udNumber: 'UD/5/12', rsow: null };
+    expect(caseSummary(theCase({ ids: onlyUd, plate: null, date: null, time: null, address: { street: null, number: null, city: null } }))).toBe('UD/5/12');
   });
 
   it('komunikaty o piśmie bez sprawy', () => {

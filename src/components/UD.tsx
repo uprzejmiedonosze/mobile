@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { TAB_ICONS } from '../assets/tabIcons';
@@ -226,8 +226,16 @@ const TABS = [
 
 // Dolny pasek jak na webie; aktywna zakładka na zielono.
 // paddingBottom zawiera inset paska gestów – systemowy obszar, nie nawigacja apki.
+// Przy otwartej klawiaturze pasek znika na każdym ekranie – całe miejsce nad nią należy do formularza.
 export function UdTabs({ current, navigate }: { current: string; navigate: (r: string) => void }) {
   const insets = useSafeAreaInsets();
+  const [keyboard, setKeyboard] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  if (keyboard) return null;
   return (
     <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.95)', borderTopWidth: 1, borderTopColor: ud.hairline, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 0) + 10, paddingHorizontal: 6 }}>
       {TABS.map((t) => {

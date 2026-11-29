@@ -115,6 +115,7 @@ export const initialPick = (r: LetterCaseResult): string | null => (r.match.leve
 // Opis sprawy odczytanej z pisma: „XO8T372 · 06.03.2026 08:10 · Przełajowa 14”.
 export function caseSummary(c: LetterCase): string {
   const parts: string[] = [];
+  if (c.ids.udNumber) parts.push(c.ids.udNumber);
   if (c.plate) parts.push(c.plate);
   if (c.date) {
     const full = /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? fmtShortDate(`${c.date}T00:00:00`) : c.date.replace(/^--(\d{2})-(\d{2})$/, '$2.$1');

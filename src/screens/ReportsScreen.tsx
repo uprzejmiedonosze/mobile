@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { changeStatus, fetchApps, fetchStatusCounts, fetchStatuses, imageUrl, PAGE_SIZE, setReportFields, type StatusDef, type UdApp } from '../api/apps';
 import { fetchCategories } from '../api/geo';
@@ -545,14 +545,6 @@ export function ReportsScreen({ navigation, route }: any) {
     navigation.navigate('Report');
   };
 
-  // Klawiatura wyszukiwarki: lista kurczy się nad nią, a pasek zakładek znika.
-  const [kbd, setKbd] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKbd(true));
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKbd(false));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
-
   // Wyszukiwarka pod tytułem, we własnym nagłówku. Bez ani jednego zgłoszenia nie ma czego szukać.
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -630,7 +622,7 @@ export function ReportsScreen({ navigation, route }: any) {
         removeClippedSubviews
         initialNumToRender={6}
       />
-      {kbd ? null : <UdTabs current="Reports" navigate={go} />}
+      <UdTabs current="Reports" navigate={go} />
     </KeyboardAvoidingView>
   );
 }
