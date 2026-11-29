@@ -43,4 +43,6 @@ export const isPasskeyCancelled = (e: any): boolean => /UserCancelled|Cancelled|
 // to bezczynność użytkownika, nie usterka: nie idzie do Sentry.
 export const isPasskeyTimeout = (e: any): boolean => /doesn'?t finish on time|timed? ?out/i.test(String(e?.message ?? ''));
 
-export const isPasskeyUnavailable =(e: any): boolean => /^(NoCredentials|NotSupported)$/.test(String(e?.error ?? ''));
+// „Passkeys not supported for this app” bywa zgłaszane z innym kodem niż NotSupported (UD-MOBILE-10) – poznajemy po treści.
+export const isPasskeyUnavailable = (e: any): boolean =>
+  /^(NoCredentials|NotSupported)$/.test(String(e?.error ?? '')) || /passkeys not supported for this app/i.test(String(e?.message ?? ''));

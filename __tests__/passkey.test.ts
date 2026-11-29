@@ -43,6 +43,9 @@ describe('isPasskeyUnavailable', () => {
     expect(isPasskeyUnavailable({ error: 'NoCredentials', message: 'x' })).toBe(true);
     expect(isPasskeyUnavailable({ error: 'NotSupported', message: 'Passkeys not supported for this app' })).toBe(true);
   });
+  it('„not supported for this app” z innym kodem też', () => {
+    expect(isPasskeyUnavailable({ error: 'Native error', message: 'Passkeys not supported for this app' })).toBe(true);
+  });
   it('inne błędy nadal raportujemy', () => {
     expect(isPasskeyUnavailable({ error: 'RequestFailed' })).toBe(false);
     expect(isPasskeyUnavailable(new Error('fetch failed'))).toBe(false);

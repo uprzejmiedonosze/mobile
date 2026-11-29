@@ -30,6 +30,22 @@ export async function verifySession(idToken: string): Promise<{ email?: string; 
   }
 }
 
+// Odświeża sesję. Gdy Firebase odrzuci refresh token, wylogowujemy – inaczej appka zostawałaby na ekranie błędu.
+// Inny token w store = w międzyczasie było nowe logowanie, którego nie ruszamy.
+async function refreshSession(refreshToken: string) {
+  try {
+    const sess = await refreshIdToken(refreshToken);
+    useAuth.getState().applySession(sess);
+    return sess;
+  } catch (e: any) {
+    if (e?.tokenRejected && useAuth.getState().refreshToken === refreshToken) {
+      log.warn('auth', `sesja odrzucona (${String(e?.message ?? e).slice(0, 150)}) – wylogowuję`);
+      await useAuth.getState().logout().catch(() => {});
+    }
+    throw e;
+  }
+}
+
 // Zwraca ważny ID token (odświeża gdy <60s do końca). Rzuca gdy brak sesji.
 export async function validIdToken(): Promise<string> {
   const s = useAuth.getState();
@@ -38,9 +54,7 @@ export async function validIdToken(): Promise<string> {
   // Jedno odświeżanie naraz: start appki z pamięci podręcznej odpala je w tle, a pulpit prosi o token w tej samej chwili.
   refreshing ??= (async () => {
     log.info('auth', 'odświeżam ID token…');
-    const sess = await refreshIdToken(s.refreshToken);
-    useAuth.getState().applySession(sess);
-    return sess.idToken;
+    return (await refreshSession(s.refreshToken)).idToken;
   })().finally(() => { refreshing = null; });
   return refreshing;
 }
@@ -100,9 +114,7 @@ export async function authFetch(path: string, init?: RequestInit, opts?: { timeo
     const s = useAuth.getState();
     if (!s.refreshToken) return res;
     log.info('auth', '401 – odświeżam i ponawiam raz');
-    const sess = await refreshIdToken(s.refreshToken);
-    useAuth.getState().applySession(sess);
-    res = await call(sess.idToken);
+    res = await call((await refreshSession(s.refreshToken)).idToken);
   }
   if (res.status === 426) await handleUpgradeRequired(res);
   return res;

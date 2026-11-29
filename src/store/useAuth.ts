@@ -257,13 +257,9 @@ export const useAuth = create<Auth>((set, get) => ({
         log.info('auth', `sesja z pamięci podręcznej (${em}), odświeżam w tle`);
         validIdToken()
           .then(() => get().checkRegistration())
-          .catch(async (e: any) => {
-            if (e?.tokenRejected) {
-              log.warn('auth', `hydrate (tło): ${String(e?.message ?? e).slice(0, 150)} – zaloguj ponownie`);
-              await get().logout();
-            } else {
-              log.warn('auth', `odświeżanie w tle: ${String(e?.message ?? e).slice(0, 150)} (zostajemy na danych z pamięci)`);
-            }
+          .catch((e: any) => {
+            // Odrzucony token wylogowuje już validIdToken (api/udApi); przy innych błędach zostajemy na danych z pamięci.
+            log.warn('auth', `odświeżanie w tle: ${String(e?.message ?? e).slice(0, 150)}`);
           });
         return;
       }

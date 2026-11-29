@@ -216,6 +216,8 @@ export async function signInWithCustomToken(customToken: string): Promise<FbSess
   return sess;
 }
 
+const TOKEN_REJECTED = /TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|MISSING_REFRESH_TOKEN|INVALID_GRANT/i;
+
 export async function refreshIdToken(refreshToken: string): Promise<FbSession> {
   const res = await fbFetchRetry(`${SECURE}/token?key=${firebaseConfig.apiKey}`, {
     method: 'POST',
@@ -224,12 +226,14 @@ export async function refreshIdToken(refreshToken: string): Promise<FbSession> {
   });
   if (!res.ok) {
     log.warn('auth', `refresh: HTTP ${res.status} – wymagane ponowne logowanie`);
-    // 4xx = Firebase odrzucił token (unieważniony/wygasły/konto wyłączone) – odróżniamy od awarii sieci i 5xx,
-    // bo tylko to uzasadnia wylogowanie (start z pamięci podręcznej nie może wylogować offline).
-    if (res.status >= 400 && res.status < 500) {
-      try { await fbErr(res); } catch (e: any) { e.tokenRejected = true; throw e; }
+    // Firebase odrzucił sam token (unieważniony/wygasły/konto wyłączone) – tylko to uzasadnia wylogowanie.
+    // Awaria sieci, 5xx, limit (429) czy błąd klucza API to nie powód (start z pamięci podręcznej nie może wylogować offline).
+    try {
+      await fbErr(res);
+    } catch (e: any) {
+      if (TOKEN_REJECTED.test(String(e?.message ?? ''))) e.tokenRejected = true;
+      throw e;
     }
-    await fbErr(res);
   }
   const j = (await res.json()) as any;
   const email = (await SecureStore.getItemAsync(K_EMAIL)) ?? '';

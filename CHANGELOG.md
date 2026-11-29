@@ -1,5 +1,8 @@
 ## RELEASE-CANDIDATE
 
+- Gdy sesja logowania wygaśnie, aplikacja od razu przenosi na ekran logowania zamiast pokazywać błąd.
+- Logowanie passkeyem na telefonie, który nie obsługuje go dla aplikacji, pokazuje zrozumiały komunikat.
+
 ## v1.5.1 — 2026-11-29
 
 - Skaner pism: sprawa podana w piśmie tylko numerem UD pokazuje ten numer.

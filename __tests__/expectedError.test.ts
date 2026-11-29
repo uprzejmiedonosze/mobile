@@ -13,6 +13,11 @@ describe('isExpectedError', () => {
     expect(isExpectedError(Object.assign(new Error('Ta wersja aplikacji jest już nieobsługiwana.'), { status: 426 }))).toBe(true);
   });
 
+  it('odrzucona sesja Firebase nie idzie do Sentry', () => {
+    expect(isExpectedError(Object.assign(new Error('TOKEN_EXPIRED'), { tokenRejected: true }))).toBe(true);
+    expect(isExpectedError(new Error('TOKEN_EXPIRED'))).toBe(false);
+  });
+
   it('pozostałe błędy są raportowane', () => {
     expect(isExpectedError(new Error('Network request failed'))).toBe(false);
     expect(isExpectedError(Object.assign(new Error('HTTP 500'), { status: 500 }))).toBe(false);
