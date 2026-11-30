@@ -60,12 +60,15 @@ export function mergeGeo(mapbox: any, nominatim: any): GeoAddress | null {
   };
 }
 
+// Dokładność zapytań o adres (4 miejsca, ~10 m): punkty o tym samym kluczu dają tę samą odpowiedź serwera.
+export const geoKey = (lat: number, lng: number): string => `${lat.toFixed(4)},${lng.toFixed(4)}`;
+
 async function getGeo(kind: 'n' | 'm', lat: number, lng: number, token?: string): Promise<any> {
-  const url = `${UD_BASE}/api/rest/geo/${lat.toFixed(4)},${lng.toFixed(4)}/${kind}`;
+  const url = `${UD_BASE}/api/rest/geo/${geoKey(lat, lng)}/${kind}`;
   try {
     const res = await logFetch('geo', url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!res.ok) {
-      log.warn('geo', `/${kind}: HTTP ${res.status} dla ${lat.toFixed(4)},${lng.toFixed(4)} (pewnie brak auth – adres ręcznie)`);
+      log.warn('geo', `/${kind}: HTTP ${res.status} dla ${geoKey(lat, lng)} (pewnie brak auth – adres ręcznie)`);
       return null;
     }
     return await res.json();

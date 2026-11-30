@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { reverseGeocode } from '../api/geo';
+import { geoKey, reverseGeocode } from '../api/geo';
 import { validIdToken } from '../api/udApi';
 import { udConfig } from '../config';
 import { log } from '../lib/log';
@@ -41,7 +41,10 @@ function html(center: { lat: number; lng: number }, zoom: number): string {
     const map = new mapboxgl.Map({ container: 'map', center: [${center.lng}, ${center.lat}], zoom: ${zoom},
       minZoom: 6, maxZoom: 17, style: 'mapbox://styles/mapbox/outdoors-v12', dragRotate: false });
     map.touchZoomRotate.disableRotation();
-    const report = () => { const c = map.getCenter(); post({ type: 'move', lat: c.lat, lng: c.lng }); };
+    // moveend przychodzi też po zmianie rozmiaru mapy (resize), przy tym samym środku – takich nie zgłaszamy.
+    let last = '';
+    const report = () => { const c = map.getCenter(); const k = c.lat.toFixed(6) + ',' + c.lng.toFixed(6);
+      if (k === last) return; last = k; post({ type: 'move', lat: c.lat, lng: c.lng }); };
     map.on('load', report);
     map.on('moveend', report);
     map.on('error', (e) => post({ type: 'error', message: String(e && e.error && e.error.message || e) }));
@@ -58,6 +61,7 @@ export function MapPicker({ visible, initial, fallback, onConfirm, onClose }: {
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const web = useRef<any>(null);
   const [center, setCenter] = useState<{ lat: number; lng: number } | null>(initial);
   const [geo, setGeo] = useState<GeoAddress | null>(null);
@@ -80,15 +84,21 @@ export function MapPicker({ visible, initial, fallback, onConfirm, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  // Adres dla środka mapy (po zatrzymaniu, z opóźnieniem – jak na www).
+  // Adres dla środka mapy (po zatrzymaniu, z opóźnieniem – jak na www). Zależy od klucza zapytania, nie od obiektu
+  // `center`: ponowne zgłoszenie tego samego miejsca nie może odpalać kolejnego pobrania.
+  const centerKey = center ? geoKey(center.lat, center.lng) : null;
   useEffect(() => {
-    if (!visible || !center) return;
+    if (!visible || !center) { setLoadingAddr(false); return; }
     setLoadingAddr(true);
+    let stale = false; // spóźniona odpowiedź dla poprzedniego miejsca
     const t = setTimeout(() => {
-      validIdToken().then((tok) => reverseGeocode(center.lat, center.lng, tok)).then(setGeo).catch(() => setGeo(null)).finally(() => setLoadingAddr(false));
+      validIdToken().then((tok) => reverseGeocode(center.lat, center.lng, tok))
+        .catch(() => null)
+        .then((g) => { if (stale) return; setGeo(g); setLoadingAddr(false); });
     }, 600);
-    return () => clearTimeout(t);
-  }, [center, visible]);
+    return () => { stale = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerKey, visible]);
 
   const myLocation = async () => {
     if (!Location) { setError('Lokalizacja urządzenia wymaga nowszej wersji aplikacji.'); return; }
@@ -138,8 +148,9 @@ export function MapPicker({ visible, initial, fallback, onConfirm, onClose }: {
 
         <View style={{ padding: 16, paddingBottom: insets.bottom + 12, backgroundColor: ud.surface, gap: 8 }}>
           {error ? <Text style={{ color: ud.plateVerified }}>{error}</Text> : null}
-          <View style={{ minHeight: 40, justifyContent: 'center' }}>
-            {loadingAddr ? <ActivityIndicator color={ud.primary} /> : <Text style={{ color: ud.text, fontFamily: ud.fontBodyBold }}>{geo?.display || (center ? 'Nie znaleziono adresu dla tego punktu' : 'Przesuń mapę, aby wskazać miejsce')}</Text>}
+          {/* Stała wysokość: zmiana wysokości panelu zmienia rozmiar mapy (długi adres vs. kółko ładowania). */}
+          <View style={{ height: 60 * fontScale, justifyContent: 'center' }}>
+            {loadingAddr ? <ActivityIndicator color={ud.primary} /> : <Text numberOfLines={3} style={{ lineHeight: 20, color: ud.text, fontFamily: ud.fontBodyBold }}>{geo?.display || (center ? 'Nie znaleziono adresu dla tego punktu' : 'Przesuń mapę, aby wskazać miejsce')}</Text>}
           </View>
           <Pressable onPress={myLocation}><Text style={{ color: ud.primary, textDecorationLine: 'underline' }}>Użyj mojej lokalizacji</Text></Pressable>
           <UdButton title="Użyj tego miejsca" onPress={() => center && onConfirm({ lat: center.lat, lng: center.lng, geo })} disabled={!center || loadingAddr} />

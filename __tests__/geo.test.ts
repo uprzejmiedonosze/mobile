@@ -1,5 +1,5 @@
 jest.mock('expo-secure-store', () => ({ getItem: () => null })); // config.ts czyta flagę konta demo
-import { mergeGeo } from '../src/api/geo';
+import { geoKey, mergeGeo } from '../src/api/geo';
 
 // Odpowiedzi w kształcie z ../uprzejmiedonosze/src/inc/integrations/Geolocation.php (MapBox / Nominatim).
 const mapbox = { name: 'Marszałkowska 10', address: { address: 'Marszałkowska 10, Warszawa', city: 'Warszawa', voivodeship: 'mazowieckie', postcode: '00-001', street: 'Marszałkowska' } };
@@ -31,5 +31,15 @@ describe('mergeGeo (jak geolocation.js::latLngToAddress na webie)', () => {
   });
   it('oba zawiodły → null (adres ręcznie)', () => {
     expect(mergeGeo(null, null)).toBeNull();
+  });
+});
+
+describe('geoKey (to samo miejsce = bez ponownego pytania o adres)', () => {
+  it('różnice poniżej dokładności zapytania dają ten sam klucz', () => {
+    expect(geoKey(52.38331, 16.95151)).toBe(geoKey(52.38334, 16.95149));
+    expect(geoKey(52.38331, 16.95151)).toBe('52.3833,16.9515');
+  });
+  it('inny punkt to inny klucz', () => {
+    expect(geoKey(52.3833, 16.9515)).not.toBe(geoKey(52.3834, 16.9515));
   });
 });

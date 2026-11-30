@@ -2,6 +2,7 @@
 
 - Gdy sesja logowania wygaśnie, aplikacja od razu przenosi na ekran logowania zamiast pokazywać błąd.
 - Logowanie passkeyem na telefonie, który nie obsługuje go dla aplikacji, pokazuje zrozumiały komunikat.
+- Wybór miejsca na mapie nie zapętla się już przy długim adresie: adres przestaje się w kółko przeładowywać i można zatwierdzić miejsce.
 
 ## v1.5.1 — 2026-11-29
 
