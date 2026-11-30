@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+## v1.5.2 — 2026-11-30
+
 - Gdy sesja logowania wygaśnie, aplikacja od razu przenosi na ekran logowania zamiast pokazywać błąd.
 - Logowanie passkeyem na telefonie, który nie obsługuje go dla aplikacji, pokazuje zrozumiały komunikat.
 - Wybór miejsca na mapie nie zapętla się już przy długim adresie: adres przestaje się w kółko przeładowywać i można zatwierdzić miejsce.
