@@ -3,7 +3,6 @@
 // (albo tworzy przy pierwszym logowaniu), trzyma w SecureStore i wysyła w każdym żądaniu jako X-UD-Key.
 // Firestore przez REST z ID tokenem Firebase – jak web (src/js/lib/userKey.js w backendzie), bez SDK.
 import * as SecureStore from 'expo-secure-store';
-import { getRandomBytes } from 'expo-crypto';
 import { firebaseConfig, firebaseEmulatorHost, udEnv } from '../config';
 import { log, logFetch } from '../lib/log';
 
@@ -44,6 +43,7 @@ async function fetchOrCreate(idToken: string): Promise<string> {
   const existing = await read();
   if (existing) return existing;
 
+  const { getRandomBytes } = await import('expo-crypto'); // natywny moduł dopiero przy tworzeniu klucza
   const key = b64url(getRandomBytes(32));
   const res = await logFetch('key', `${base}?documentId=${encodeURIComponent(uid)}`, {
     method: 'POST',
@@ -82,6 +82,11 @@ export async function userKey(idToken: string, opts?: { force?: boolean }): Prom
     }
   })().finally(() => { loading = null; });
   return loading;
+}
+
+// Nagłówek klucza dla wywołań z własnym fetch (geo, recydywa) – jak w authFetch: zawsze, pusty gdy brak klucza.
+export async function userKeyHeaders(idToken: string): Promise<Record<string, string>> {
+  return { [USER_KEY_HEADER]: (await userKey(idToken)) ?? '' };
 }
 
 export async function clearUserKey(): Promise<void> {

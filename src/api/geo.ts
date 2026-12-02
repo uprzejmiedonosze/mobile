@@ -1,6 +1,7 @@
 import type { Category, GeoAddress } from '../types';
 import { udConfig } from '../config';
 import { log, logFetch } from '../lib/log';
+import { userKeyHeaders } from './userKey';
 
 // Backend UD (z API.md + Geolocation.php):
 //  GET /api/rest/geo/{lat},{lng}/n  -> {address: {...}, sm, sa}
@@ -66,7 +67,7 @@ export const geoKey = (lat: number, lng: number): string => `${lat.toFixed(4)},$
 async function getGeo(kind: 'n' | 'm', lat: number, lng: number, token?: string): Promise<any> {
   const url = `${UD_BASE}/api/rest/geo/${geoKey(lat, lng)}/${kind}`;
   try {
-    const res = await logFetch('geo', url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const res = await logFetch('geo', url, { headers: token ? { Authorization: `Bearer ${token}`, ...(await userKeyHeaders(token)) } : {} });
     if (!res.ok) {
       log.warn('geo', `/${kind}: HTTP ${res.status} dla ${geoKey(lat, lng)} (pewnie brak auth – adres ręcznie)`);
       return null;
