@@ -14,6 +14,7 @@ import {
   storedRefreshToken,
 } from '../api/firebaseAuth';
 import { authFetch, validIdToken, verifySession } from '../api/udApi';
+import { clearUserKey } from '../api/userKey';
 import { demoMode, googleConfig, udEnv } from '../config';
 import { cachedSession, clearCache, saveSession, useCacheFor } from '../lib/startupCache';
 import { demoCustomToken, enterDemo, isDemoEmail, leaveDemo } from '../lib/demoLogin';
@@ -270,11 +271,13 @@ export const useAuth = create<Auth>((set, get) => ({
     } catch (e: any) {
       log.warn('auth', `hydrate: ${String(e?.message ?? e).slice(0, 150)} – zaloguj ponownie`);
       await clearStoredAuth();
+      await clearUserKey();
       set({ status: 'idle' });
     }
   },
   logout: async () => {
     await clearStoredAuth();
+    await clearUserKey(); // klucz danych konta (W1) nie zostaje na telefonie po wylogowaniu
     clearCache(); // dane poprzedniego konta nie mogą trafić na ekran kolejnego
     // Szkic „Nowe” należy do wylogowanego konta – po zalogowaniu na inne serwer odrzuci każdą jego zmianę (403).
     useNewReport.getState().setDraftId(null);

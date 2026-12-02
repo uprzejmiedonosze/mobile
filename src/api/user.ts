@@ -109,3 +109,17 @@ export async function deleteAccount(email: string): Promise<void> {
   });
   await apiJson(res, 'Nie udało się skasować konta');
 }
+
+// W1: stan klucza danych konta (API.md → „Klucz danych użytkownika”). 'none' – konto bez klucza (np. W1 wyłączone),
+// 'pending' – część danych w starym szyfrowaniu (migracja w nocy albo przyciskiem), 'migrated' – wszystko na kluczu.
+export type KeyStatus = 'none' | 'pending' | 'migrated';
+
+export async function fetchKeyStatus(): Promise<KeyStatus> {
+  const j = await apiJson<{ status: KeyStatus }>(await authFetch('/api/rest/user/key'), 'Nie udało się sprawdzić szyfrowania');
+  return j.status;
+}
+
+// Przepisuje dane konta na klucz od razu. `migrated: false` = część zgłoszeń zostanie na noc.
+export async function migrateKey(): Promise<{ status: KeyStatus; migrated: boolean }> {
+  return apiJson(await authFetch('/api/rest/user/key/migrate', { method: 'POST' }), 'Nie udało się zaszyfrować danych');
+}
