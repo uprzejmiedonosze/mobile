@@ -1,6 +1,7 @@
 import type { RecydywaGallery, RecydywaInfo } from '../types';
 import { udConfig } from '../config';
 import { log, logFetch } from '../lib/log';
+import { userKeyHeaders } from './userKey';
 
 // Backend UD: GET /api/rest/recydywa/{plateId} (src/api/rest/index.php, \recydywa\checkPlate
 // w RecydywaStore.php) – ile razy tablica była już zgłaszana, a przy sharedHistory (2+ zgłoszeń
@@ -10,7 +11,7 @@ export async function fetchRecydywa(plateId: string, token?: string): Promise<Re
   if (!token) return null;
   try {
     const res = await logFetch('recydywa', `${udConfig.base}/api/rest/recydywa/${encodeURIComponent(plateId)}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...(await userKeyHeaders(token)) },
     });
     if (!res.ok) {
       log.warn('recydywa', `${plateId}: HTTP ${res.status} – pomijam (non-fatal)`);
@@ -29,7 +30,7 @@ export async function fetchRecydywaGallery(plateId: string, token?: string): Pro
   if (!token) return null;
   try {
     const res = await logFetch('recydywa', `${udConfig.base}/api/rest/recydywa/${encodeURIComponent(plateId)}/gallery`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...(await userKeyHeaders(token)) },
     });
     if (!res.ok) {
       log.warn('recydywa', `${plateId}/gallery: HTTP ${res.status} – pomijam (non-fatal)`);
