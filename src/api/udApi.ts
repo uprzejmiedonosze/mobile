@@ -9,12 +9,15 @@ import { useAuth } from '../store/useAuth';
 import { useAppUpdate } from '../store/useAppUpdate';
 import { clientHeaders } from '../lib/appVersion';
 import { retryTransient } from '../lib/retry';
+import { USER_KEY_HEADER, userKey } from './userKey';
 
 export async function verifySession(idToken: string): Promise<{ email?: string; name?: string } | null> {
   try {
+    // Nowe logowanie (może to być inne konto) – klucz z Firestore od nowa.
+    const key = await userKey(idToken, { force: true });
     const res = await logFetch('auth', `${udConfig.base}/api/verify-token`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${idToken}`, ...clientHeaders() },
+      headers: { Authorization: `Bearer ${idToken}`, ...clientHeaders(), [USER_KEY_HEADER]: key ?? '' },
     });
     if (res.status === 426) await handleUpgradeRequired(res);
     if (!res.ok) {
@@ -23,6 +26,7 @@ export async function verifySession(idToken: string): Promise<{ email?: string; 
     }
     const j = (await res.json()) as any;
     log.info('auth', `verify-token OK (${j?.user_email ?? '?'})`);
+    if (j?.keyRequired) log.warn('auth', 'konto ma klucz danych, a appka go nie pobrała (Firestore)');
     return { email: j?.user_email, name: j?.user_name };
   } catch (e: any) {
     log.warn('auth', `verify-token: ${String(e?.message ?? e).slice(0, 150)} (non-fatal)`);
@@ -104,20 +108,36 @@ export async function authFetch(path: string, init?: RequestInit, opts?: { timeo
   const url = path.startsWith('http') ? path : `${udConfig.base}${path}`;
   const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const idempotent = ['GET', 'HEAD'].includes((init?.method ?? 'GET').toUpperCase());
-  const call = (bearer: string) => {
-    const once = () =>
-      fetchWithTimeout(url, { ...init, headers: { ...(init?.headers as any), ...clientHeaders(), Authorization: `Bearer ${bearer}` } }, timeoutMs);
+  // X-UD-Key zawsze (pusty, gdy klucza brak): bez nagłówka serwer uznaje appkę za sprzed W1 i odpowiada 426.
+  const call = async (bearer: string, key: string | null) => {
+    const headers = { ...(init?.headers as any), ...clientHeaders(), Authorization: `Bearer ${bearer}`, [USER_KEY_HEADER]: key ?? '' };
+    const once = () => fetchWithTimeout(url, { ...init, headers }, timeoutMs);
     return idempotent ? retryTransient(once, { isTransientError: (e) => e instanceof OfflineError }) : once();
   };
-  let res = await call(token);
+  let res = await call(token, await userKey(token));
   if (res.status === 401) {
     const s = useAuth.getState();
     if (!s.refreshToken) return res;
     log.info('auth', '401 – odświeżam i ponawiam raz');
-    res = await call((await refreshSession(s.refreshToken)).idToken);
+    const fresh = (await refreshSession(s.refreshToken)).idToken;
+    res = await call(fresh, await userKey(fresh));
+  }
+  if (res.status === 403 && (await isKeyRequired(res))) {
+    log.info('key', '403 keyRequired – pobieram klucz z Firestore i ponawiam raz');
+    const bearer = await validIdToken();
+    res = await call(bearer, await userKey(bearer, { force: true }));
   }
   if (res.status === 426) await handleUpgradeRequired(res);
   return res;
+}
+
+// 403 z `keyRequired` (API.md → „Klucz danych użytkownika”): brak albo nieaktualny klucz w SecureStore.
+async function isKeyRequired(res: Response): Promise<boolean> {
+  try {
+    return ((await res.clone().json()) as any)?.keyRequired === true;
+  } catch {
+    return false;
+  }
 }
 
 // Błąd odpowiedzi API UD: backend zwraca {error, status, field?} (JsonErrorRenderer; `field` przy 422 –

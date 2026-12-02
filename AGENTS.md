@@ -60,6 +60,13 @@ RevenueCat; SDK konfigurujemy leniwie, z `appUserId` z backendu (`GET /api/rest/
 produktów muszą być zgodne z backendem (`config.php: IAP_PRODUCTS`) i App Store Connect. `WebPageScreen` blokuje na iOS odnośniki
 płatnicze. Moduł nie jest linkowany na Androidzie (`react-native.config.js`).
 
+**Klucz danych użytkownika (W1, `src/api/userKey.ts`).** Dane osobowe konta i zgłoszeń szyfruje po stronie serwera klucz konta
+owinięty kluczem użytkownika K_u z Firestore (`udKeys/{uid}`, REST z ID tokenem; tworzy go klient przy pierwszym logowaniu,
+`expo-crypto`). Appka trzyma K_u w SecureStore (per środowisko, kasowany w `logout`) i wysyła go w **każdym** żądaniu jako `X-UD-Key`
+(`authFetch`, `verifySession`) – pusty nagłówek, gdy klucza brak; bez nagłówka serwer traktuje appkę jako starą (426).
+403 `keyRequired` → klucz od nowa z Firestore i jedna powtórka. Emulator: bez Firestore, serwer dev ma własny klucz.
+Konto → „Szyfrowanie danych” (`GET/POST /api/rest/user/key[/migrate]`). Kontrakt: `../uprzejmiedonosze/API.md` → „Klucz danych użytkownika”.
+
 ## Non-functional requirements
 
 `docs/NFR.md` — wymagania niefunkcjonalne i status. Najważniejsze: każde żądanie REST niesie `X-UD-Schema` (wersja kontraktu API = `SCHEMA`)

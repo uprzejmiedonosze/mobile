@@ -1,5 +1,6 @@
 // udApi ciągnie natywne moduły (SecureStore, config) – do testu błędu potrzebne są tylko ApiError/apiJson.
 jest.mock('../src/api/firebaseAuth', () => ({ refreshIdToken: jest.fn() }));
+jest.mock('../src/api/userKey', () => ({ USER_KEY_HEADER: 'X-UD-Key', userKey: async () => null })); // klucz W1: osobno w userKey.test.ts
 jest.mock('../src/store/useAuth', () => ({ useAuth: { getState: jest.fn() } }));
 jest.mock('../src/store/useAppUpdate', () => ({ useAppUpdate: { getState: jest.fn() } }));
 jest.mock('../src/lib/appVersion', () => ({ clientHeaders: () => ({}) }));

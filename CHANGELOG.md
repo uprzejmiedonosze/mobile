@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+- Dane konta i zgłoszeń można zaszyfrować kluczem przechowywanym na Twoim koncie Firebase zamiast na serwerze: aplikacja pobiera go przy logowaniu, a w Koncie jest przycisk „Zaszyfruj teraz”. Wymaga włączenia po stronie serwera.
+
 ## v1.5.2 — 2026-11-30
 
 - Gdy sesja logowania wygaśnie, aplikacja od razu przenosi na ekran logowania zamiast pokazywać błąd.

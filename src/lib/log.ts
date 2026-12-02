@@ -72,7 +72,8 @@ export const log = {
 
 // Klucze, których wartości nigdy nie lądują w logu w całości (tokeny sesji) – Metro
 // bywa nagrywane na ekranie/w CI, a auth endpointy (Firebase) zwracają je wprost w body.
-const SECRET_KEYS = /^(idToken|refreshToken|refresh_token|id_token|access_token|oobCode)$/i;
+// `k` = klucz użytkownika z Firestore (api/userKey.ts).
+const SECRET_KEYS = /^(idToken|refreshToken|refresh_token|id_token|access_token|oobCode|k)$/i;
 
 function redact(text: string): string {
   try {
