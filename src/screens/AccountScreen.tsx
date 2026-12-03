@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { deleteAccount, fetchKeyStatus, fetchPasskeys, fetchProfile, migrateKey, removePasskey, updateUserProfile, type KeyStatus, type Passkey } from '../api/user';
+import { deleteAccount, fetchPasskeys, fetchProfile, removePasskey, updateUserProfile, type Passkey } from '../api/user';
 import { registerPasskey } from '../api/passkey';
 import { isPasskeyCancelled, passkeysEnabled } from '../lib/passkey';
 import { googleSignInReady, useAuth } from '../store/useAuth';
@@ -169,26 +169,6 @@ function ProfileCards({ onLogout, navigation }: { onLogout: () => void; navigati
   useEffect(() => { getGalleryCopy().then(setGalleryCopyState); }, []);
   useEffect(() => { fetchPasskeys().then(setPasskeys).catch(() => setPasskeys([])); }, []);
 
-  // W1: dane konta na kluczu z Firestore – sekcja tylko, gdy coś zostało w starym szyfrowaniu.
-  const [keyStatus, setKeyStatus] = useState<KeyStatus>('none');
-  const [migrating, setMigrating] = useState(false);
-  useEffect(() => { fetchKeyStatus().then(setKeyStatus).catch(() => {}); }, []);
-  const encryptNow = async () => {
-    setMigrating(true);
-    setMsg(null);
-    try {
-      const r = await migrateKey();
-      setKeyStatus(r.status);
-      setMsg(r.migrated
-        ? { ok: true, text: 'Dane zaszyfrowane kluczem z Twojego konta.' }
-        : { ok: false, text: 'Części danych nie udało się zaszyfrować – spróbujemy ponownie w nocy.' });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setMigrating(false);
-    }
-  };
-
   const addPasskey = async () => {
     setAddingPasskey(true);
     setMsg(null);
@@ -271,14 +251,6 @@ function ProfileCards({ onLogout, navigation }: { onLogout: () => void; navigati
           <Text style={{ color: ud.primary, textDecorationLine: 'underline', marginTop: 10 }} onPress={() => web('/app/account?update')}>Dodaj passkey (na stronie)</Text>
         )}
       </View>
-
-      {keyStatus === 'pending' ? (
-        <View style={{ marginTop: 20 }}>
-          <Text style={{ color: ud.heading, fontFamily: ud.fontDisplay, fontSize: 22 }}>Szyfrowanie danych</Text>
-          <Text style={{ color: ud.muted, marginTop: 4 }}>Twoje dane osobowe i zgłoszenia możemy zaszyfrować kluczem, który przechowuje tylko Twoje konto, a nie nasz serwer. Robimy to automatycznie w nocy; możesz to zrobić od razu. Połączenia z aplikacjami AI (MCP) trzeba będzie potem połączyć ponownie.</Text>
-          <UdButton title={migrating ? 'Szyfruję…' : 'Zaszyfruj teraz'} variant="primary" onPress={encryptNow} disabled={migrating} />
-        </View>
-      ) : null}
 
       <View style={{ marginTop: 20 }}>
         <Text style={{ color: ud.heading, fontFamily: ud.fontDisplay, fontSize: 22 }}>Strefa niebezpieczna</Text>

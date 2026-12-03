@@ -65,7 +65,7 @@ owinięty kluczem użytkownika K_u z Firestore (`udKeys/{uid}`, REST z ID tokene
 `expo-crypto`). Appka trzyma K_u w SecureStore (per środowisko, kasowany w `logout`) i wysyła go w **każdym** żądaniu jako `X-UD-Key`
 (`authFetch`, `verifySession`) – pusty nagłówek, gdy klucza brak; bez nagłówka serwer traktuje appkę jako starą (426).
 403 `keyRequired` → klucz od nowa z Firestore i jedna powtórka. Emulator: bez Firestore, serwer dev ma własny klucz.
-Konto → „Szyfrowanie danych” (`GET/POST /api/rest/user/key[/migrate]`). Kontrakt: `../uprzejmiedonosze/API.md` → „Klucz danych użytkownika”.
+Stare dane przepisuje na nowy klucz wyłącznie nocny batch na serwerze, appka nic nie wywołuje. Kontrakt: `../uprzejmiedonosze/API.md` → „Klucz danych użytkownika”.
 
 ## Non-functional requirements
 

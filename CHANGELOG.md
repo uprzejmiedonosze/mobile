@@ -1,6 +1,6 @@
 ## RELEASE-CANDIDATE
 
-- Dane konta i zgłoszeń można zaszyfrować kluczem przechowywanym na Twoim koncie Firebase zamiast na serwerze: aplikacja pobiera go przy logowaniu, a w Koncie jest przycisk „Zaszyfruj teraz”. Wymaga włączenia po stronie serwera.
+- Dane konta i zgłoszeń są szyfrowane kluczem przechowywanym na Twoim koncie Firebase zamiast na serwerze. Aplikacja pobiera go przy logowaniu, a starsze dane serwer przepisze na nowy klucz w nocy. Wymaga włączenia po stronie serwera.
 
 ## v1.5.2 — 2026-11-30
 
