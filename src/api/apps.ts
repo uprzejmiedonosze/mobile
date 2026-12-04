@@ -4,7 +4,7 @@
 import { udConfig } from '../config';
 import { log, logFetch } from '../lib/log';
 import { imageVersion, type PictureKey } from '../lib/reports';
-import { authFetch } from './udApi';
+import { ApiError, authFetch } from './udApi';
 
 export type AppImage = { thumb?: string; url?: string; width?: number; height?: number };
 
@@ -62,7 +62,8 @@ export async function fetchApps(opts: { status?: string; search?: string; offset
   // Uwaga: backend traktuje search !== 'all' jako LIKE, a domyślne '%' pasuje do wszystkiego – więc pomijamy puste.
   if (opts.search?.trim()) q.set('search', opts.search.trim());
   const res = await authFetch(`/api/rest/user/apps?${q}`);
-  if (!res.ok) throw new Error(`Nie udało się pobrać zgłoszeń (HTTP ${res.status}).`);
+  // ApiError niesie `status`, dzięki czemu log.fail rozpoznaje oczekiwane odpowiedzi (429 – limit częstości) i nie wysyła ich do Sentry.
+  if (!res.ok) throw new ApiError(`Nie udało się pobrać zgłoszeń (HTTP ${res.status}).`, res.status);
   const j = await res.json();
   return Array.isArray(j) ? (j as UdApp[]) : [];
 }
