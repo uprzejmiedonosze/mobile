@@ -1,0 +1,1 @@
+• Przygotowanie do nowego szyfrowania danych: przy logowaniu aplikacja zakłada na Twoim koncie klucz do danych konta i zgłoszeń. Samo szyfrowanie tym kluczem włączymy wkrótce, nie musisz nic robić.

@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+## v1.5.3 — 2026-12-04
+
 - Przygotowanie do nowego szyfrowania danych: przy logowaniu aplikacja zakłada na Twoim koncie klucz do danych konta i zgłoszeń. Samo szyfrowanie tym kluczem włączymy wkrótce, nie musisz nic robić.
 
 ## v1.5.2 — 2026-11-30
