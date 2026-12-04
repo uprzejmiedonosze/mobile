@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export type Session = { env: 'local' | 'staging'; base: string; email: string; idToken: string; refreshToken: string };
+export type Session = { env: 'local' | 'staging'; base: string; email: string; idToken: string; refreshToken: string; userKey?: string | null };
 
 export const envName = (process.env.UD_E2E_ENV === 'staging' ? 'staging' : 'local') as Session['env'];
 
@@ -25,6 +25,7 @@ export function client(s: Session) {
     Authorization: `Bearer ${s.idToken}`,
     'X-UD-Schema': String(appSchema()),
     'X-UD-Client': 'pro/contract-test (0; ios)',
+    'X-UD-Key': s.userKey ?? '', // jak authFetch: zawsze, pusty gdy brak klucza (W1)
     ...extra,
   });
   return {
