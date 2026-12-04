@@ -17,6 +17,8 @@ import { clearUserKey, uidFromIdToken, userKey } from '../src/api/userKey';
 const b64url = (s: string) => Buffer.from(s).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const idToken = `h.${b64url(JSON.stringify({ user_id: 'uid-1', sub: 'uid-1' }))}.sig`;
 const KEY = 'B'.repeat(43);
+const otherToken = `h.${b64url(JSON.stringify({ user_id: 'uid-2', sub: 'uid-2' }))}.sig`;
+const OTHER_KEY = 'D'.repeat(43);
 
 const json = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body }) as unknown as Response;
 
@@ -75,5 +77,78 @@ describe('userKey', () => {
     const other = 'C'.repeat(43);
     (global as any).fetch = jest.fn(async () => json(200, { fields: { k: { stringValue: other } } }));
     expect(await userKey(idToken, { force: true })).toBe(other);
+  });
+
+  it('klucz w złym formacie: null, bez tworzenia nowego', async () => {
+    const fetchMock = jest.fn(async () => json(200, { fields: { k: { stringValue: 'krótki' } } }));
+    (global as any).fetch = fetchMock;
+    expect(await userKey(idToken)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('po restarcie klucz z SecureStore, ale tylko dla tego samego konta', async () => {
+    (global as any).fetch = jest.fn(async () => json(200, { fields: { k: { stringValue: KEY } } }));
+    await userKey(idToken);
+    const saved = [...store.entries()];
+    const fresh = () => {
+      let mod: typeof import('../src/api/userKey');
+      jest.isolateModules(() => { mod = require('../src/api/userKey'); });
+      return mod!;
+    };
+    const fetchMock = jest.fn(async () => json(200, { fields: { k: { stringValue: OTHER_KEY } } }));
+    (global as any).fetch = fetchMock;
+
+    expect(await fresh().userKey(idToken)).toBe(KEY);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    store.clear();
+    saved.forEach(([k, v]) => store.set(k, v));
+    expect(await fresh().userKey(otherToken)).toBe(OTHER_KEY);
+
+    saved.forEach(([k]) => store.set(k, KEY)); // zapis bez UID (wcześniejsze buildy)
+    expect(await fresh().userKey(otherToken)).toBe(OTHER_KEY);
+  });
+});
+
+describe('zmiana konta nie miesza kluczy', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  let finishFirst: () => void;
+
+  beforeEach(() => {
+    (global as any).fetch = jest.fn((url: string) =>
+      url.includes('uid-1')
+        ? new Promise((r) => { finishFirst = () => r(json(200, { fields: { k: { stringValue: KEY } } })); })
+        : Promise.resolve(json(200, { fields: { k: { stringValue: OTHER_KEY } } })));
+  });
+
+  it('token innego konta nie dostaje klucza z pamięci', async () => {
+    const first = userKey(idToken);
+    await tick();
+    finishFirst();
+    expect(await first).toBe(KEY);
+    expect(await userKey(otherToken)).toBe(OTHER_KEY);
+  });
+
+  it('wylogowanie i logowanie na inne konto w trakcie wolnego odczytu', async () => {
+    const first = userKey(idToken);
+    await tick();
+    await clearUserKey();
+    const second = userKey(otherToken, { force: true });
+    await tick();
+    finishFirst();
+    await first;
+
+    expect(await second).toBe(OTHER_KEY);
+    expect(await userKey(otherToken)).toBe(OTHER_KEY);
+    expect([...store.values()].join()).not.toContain(KEY);
+  });
+
+  it('odczyt zakończony po wylogowaniu nie zostawia klucza na telefonie', async () => {
+    const first = userKey(idToken);
+    await tick();
+    await clearUserKey();
+    finishFirst();
+    await first;
+    expect(store.size).toBe(0);
   });
 });
