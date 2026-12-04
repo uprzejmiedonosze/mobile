@@ -1,6 +1,6 @@
 ## RELEASE-CANDIDATE
 
-- Dane konta i zgłoszeń są szyfrowane kluczem przechowywanym na Twoim koncie Firebase zamiast na serwerze. Aplikacja pobiera go przy logowaniu, a starsze dane serwer przepisze na nowy klucz w nocy. Wymaga włączenia po stronie serwera.
+- Przygotowanie do nowego szyfrowania danych: przy logowaniu aplikacja zakłada na Twoim koncie klucz do danych konta i zgłoszeń. Samo szyfrowanie tym kluczem włączymy wkrótce, nie musisz nic robić.
 
 ## v1.5.2 — 2026-11-30
 
