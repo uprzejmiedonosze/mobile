@@ -5,18 +5,21 @@ import * as Sentry from '@sentry/react-native';
 
 import App from './App';
 import { sentryConfig } from './src/config';
-import { setErrorReporter } from './src/lib/log';
+import { maskUid, setErrorReporter } from './src/lib/log';
 
 // Raportowanie crashy tylko z buildów release i tylko gdy podano DSN. Bez PII: nie wysyłamy IP/e-maila,
-// a z breadcrumbów HTTP wycinamy query (współrzędne, tablice).
+// a z breadcrumbów HTTP wycinamy query (współrzędne, tablice) i UID. Natywne breadcrumby sieciowe (iOS) omijają
+// beforeBreadcrumb, więc są wyłączone – opcja trafia wprost do natywnego SDK, typy RN jej nie znają.
+const nativeOptions: object = { enableNetworkBreadcrumbs: false };
 Sentry.init({
+  ...nativeOptions,
   dsn: sentryConfig.dsn,
   environment: sentryConfig.environment,
   enabled: !__DEV__ && !!sentryConfig.dsn,
   sendDefaultPii: false,
   beforeBreadcrumb(crumb) {
     if ((crumb.category === 'fetch' || crumb.category === 'xhr') && typeof crumb.data?.url === 'string') {
-      crumb.data = { ...crumb.data, url: crumb.data.url.split('?')[0] };
+      crumb.data = { ...crumb.data, url: maskUid(crumb.data.url.split('?')[0]) };
     }
     return crumb;
   },

@@ -93,24 +93,28 @@ function redact(text: string): string {
   }
 }
 
+// UID konta nie trafia do logów ani do Sentry: adres klucza w Firestore (api/userKey.ts) ma go w ścieżce i w `documentId`.
+export const maskUid = (text: string): string =>
+  text.replace(/(udKeys\/)[^/?:"\\\s]+/g, '$1…').replace(/(documentId=)[^&\s]+/g, '$1…');
+
 // Owija fetch logowaniem: endpoint przed wywołaniem, status+treść odpowiedzi po (tokeny zamaskowane).
 // Response zwracany jest nietknięty (log czyta klon) – wołający dalej robi res.json()/.text() jak wcześniej.
 export async function logFetch(tag: string, input: string, init?: RequestInit): Promise<Response> {
   const method = init?.method ?? 'GET';
   // W release logujemy tylko ścieżkę (bez query – tam bywają współrzędne/tablice) i status, nigdy treść odpowiedzi.
-  const shown = IS_DEV ? input : input.split('?')[0];
+  const shown = maskUid(IS_DEV ? input : input.split('?')[0]);
   log.info(tag, `→ ${method} ${shown}`);
   let res: Response;
   try {
     res = await fetch(input, init);
   } catch (e: any) {
-    log.warn(tag, `✗ ${method} ${shown}: ${String(e?.message ?? e).slice(0, 300)}`);
+    log.warn(tag, `✗ ${method} ${shown}: ${maskUid(String(e?.message ?? e)).slice(0, 300)}`);
     throw e;
   }
   let body = '';
   if (IS_DEV) {
     try {
-      body = redact(await res.clone().text());
+      body = maskUid(redact(await res.clone().text()));
     } catch {
       body = '<treść nieczytelna>';
     }

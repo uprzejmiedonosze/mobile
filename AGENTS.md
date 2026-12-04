@@ -62,7 +62,7 @@ płatnicze. Moduł nie jest linkowany na Androidzie (`react-native.config.js`).
 
 **Klucz danych użytkownika (W1, `src/api/userKey.ts`).** Dane osobowe konta i zgłoszeń szyfruje po stronie serwera klucz konta
 owinięty kluczem użytkownika K_u z Firestore (`udKeys/{uid}`, REST z ID tokenem; tworzy go klient przy pierwszym logowaniu,
-`expo-crypto`). Appka trzyma K_u w SecureStore (per środowisko, kasowany w `logout`) i wysyła go w **każdym** żądaniu jako `X-UD-Key`
+`expo-crypto`). Appka trzyma K_u w SecureStore razem z UID (per środowisko, kasowany w `logout`; token innego konta nigdy nie dostaje zapamiętanego klucza) i wysyła go w **każdym** żądaniu jako `X-UD-Key`
 (`authFetch`, `verifySession`) – pusty nagłówek, gdy klucza brak; bez nagłówka serwer traktuje appkę jako starą (426).
 403 `keyRequired` → klucz od nowa z Firestore i jedna powtórka. Emulator: bez Firestore, serwer dev ma własny klucz.
 Stare dane przepisuje na nowy klucz wyłącznie nocny batch na serwerze, appka nic nie wywołuje. Kontrakt: `../uprzejmiedonosze/API.md` → „Klucz danych użytkownika”.
