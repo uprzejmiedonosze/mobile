@@ -34,6 +34,15 @@ describe(`kontrakt API [${envName}]`, () => {
     expect(j.serverSchema).toBeLessThanOrEqual(appSchema()); // kompatybilność tylko „w dół”: backend nie wyprzedza appki
   });
 
+  test('appka sprzed W1 (bez X-UD-Key) przy koncie z kluczem → 426', async () => {
+    if (!s.userKey) return; // local i konta bez klucza: nie dotyczy
+    const res = await fetch(`${s.base}/api/rest/user/`, {
+      headers: { Authorization: `Bearer ${s.idToken}`, 'X-UD-Schema': String(appSchema()), 'X-UD-Client': 'pro/1.5.2 (0; android)' },
+    });
+    expect(res.status).toBe(426);
+    expect((await res.json()).storeUrl).toMatch(/^https:/);
+  });
+
   test('POST /api/verify-token', async () => {
     const res = await api.post('/api/verify-token');
     expect(res.status).toBe(200);

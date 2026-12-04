@@ -1,5 +1,5 @@
 // Sesja testowa dla e2e (Maestro) i testów kontraktowych – bez logowania e-mail-link.
-//   node e2e/session.mjs local|staging   → JSON {env, base, email, idToken, refreshToken, ...}
+//   node e2e/session.mjs local|staging   → JSON {env, base, email, idToken, refreshToken, userKey?, ...}
 // local   = backend w dockerze (../uprzejmiedonosze, `make dev`) + Firebase Auth Emulator (:9099):
 //           konto zakładane przez accounts:signUp; backend mapuje każde konto emulatora na jedną tożsamość fixture.
 // staging = prawdziwy Firebase stagingu: custom token podpisany kluczem service account (plik JSON z repo backendu,
@@ -40,6 +40,14 @@ async function local() {
   return { env: 'local', base, emulator: emu, email, idToken: j.idToken, refreshToken: j.refreshToken };
 }
 
+// Klucz danych konta (W1, src/api/userKey.ts): tylko odczyt, null = konto jeszcze bez klucza.
+async function userKey(project, uid, idToken) {
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/udKeys/${uid}`, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Firestore udKeys: HTTP ${res.status}`);
+  return (await res.json()).fields?.k?.stringValue ?? null;
+}
+
 async function staging() {
   const saPath = resolve(process.env.E2E_STAGING_SA || resolve(here, '../../uprzejmiedonosze/staging.uprzejmiedonosze.net-firebase-adminsdk.json'));
   const sa = JSON.parse(readFileSync(saPath, 'utf8'));
@@ -64,7 +72,7 @@ async function staging() {
     aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
   });
   const j = await post(`${IDTK}/accounts:signInWithCustomToken?key=${STAGING.apiKey}`, { token: customToken, returnSecureToken: true }, 'signInWithCustomToken');
-  return { env: 'staging', base: STAGING.base, email, idToken: j.idToken, refreshToken: j.refreshToken };
+  return { env: 'staging', base: STAGING.base, email, idToken: j.idToken, refreshToken: j.refreshToken, userKey: await userKey(sa.project_id, uid, j.idToken) };
 }
 
 export async function mintSession(env) {
