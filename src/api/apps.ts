@@ -85,14 +85,14 @@ export async function fetchStatuses(): Promise<Record<string, StatusDef>> {
 export async function fetchStatusCounts(): Promise<Record<string, number>> {
   // fresh=1: liczniki zawsze z bazy – serwer cache'uje stats do 24 h (przeżyłyby np. usunięcie konta i ponowne logowanie)
   const res = await authFetch('/api/rest/user/?fresh=1');
-  if (!res.ok) throw new Error(`Nie udało się pobrać liczników (HTTP ${res.status}).`);
+  if (!res.ok) throw new ApiError(`Nie udało się pobrać liczników (HTTP ${res.status}).`, res.status);
   return ((await res.json()) as any)?.stats ?? {};
 }
 
 // PATCH /api/rest/app/{id}/status/{status} – zmiana statusu z listy (jak „ZMIEŃ” na webie).
 export async function changeStatus(appId: string, status: string): Promise<void> {
   const res = await authFetch(`/api/rest/app/${encodeURIComponent(appId)}/status/${encodeURIComponent(status)}`, { method: 'PATCH' });
-  if (!res.ok) throw new Error(`Nie udało się zmienić statusu (HTTP ${res.status}).`);
+  if (!res.ok) throw new ApiError(`Nie udało się zmienić statusu (HTTP ${res.status}).`, res.status);
 }
 
 // PATCH /api/rest/app/{id}/fields – numer sprawy SM/Policji (`externalId`) i prywatne uwagi (`privateComment`); działa też po
@@ -103,7 +103,7 @@ export async function setReportFields(appId: string, fields: { externalId?: stri
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(fields),
   });
-  if (!res.ok) throw new Error(`Nie udało się zapisać (HTTP ${res.status}).`);
+  if (!res.ok) throw new ApiError(`Nie udało się zapisać (HTTP ${res.status}).`, res.status);
   const j = (await res.json()) as { suggestStatusChange?: boolean };
   return { suggestStatusChange: !!j.suggestStatusChange };
 }
