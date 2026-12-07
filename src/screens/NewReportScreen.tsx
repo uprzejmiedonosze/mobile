@@ -498,7 +498,7 @@ export function NewReportScreen({ navigation, route }: any) {
   const saUnit = policy === 'voivodeship' ? form.geo?.saVoivodeship : form.geo?.sa;
   const unitHint = (u?: { name: string; hint: string }) => (u ? [u.name, u.hint].filter(Boolean).join(': ') : undefined);
   // Domyślne TOP z categories.json (grupa 0), wypychane przez ostatnio używane na tym urządzeniu (recentCategories).
-  const topCats = useMemo(() => pickTopCategories(cats.filter((c) => c.title && c.groups?.includes(0)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)), cats, recentCats), [cats, recentCats]);
+  const topCats = useMemo(() => pickTopCategories(cats.filter((c) => c.title && c.groups?.includes(0)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)), cats.filter((c) => c.groups?.length), recentCats), [cats, recentCats]);
   // Kategoria 0 („Pozostałe przypadki”) ma stały kafelek pod listą, więc w rozwiniętych grupach jej nie ma
   // (jej grupa 5 w categories.json zawiera tylko ją – pusta grupa znika razem z nagłówkiem).
   const catGroups = useMemo(() => Object.entries(groups).filter(([id]) => id !== '0').map(([id, g]) => ({
