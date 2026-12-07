@@ -13,7 +13,13 @@ export const recipientPolicy = (cat: Pick<Category, 'stopAgresjiOnly' | 'require
 // Kategoria wyklucza Straż Miejską (Category::forcesPolice()).
 export const forcesPolice = (policy: RecipientPolicy): boolean => policy !== 'sm';
 
-export const policyNote = (policy: RecipientPolicy): string | null =>
+// Pod „Policja” stoi wojewódzka skrzynka SAD zamiast komisariatu: hałas i drift oraz każde zgłoszenie z filmem
+// (lustro Application::guessSMData() w backendzie).
+export const toVoivodeship = (policy: RecipientPolicy, hasVideo: boolean): boolean => hasVideo || policy === 'voivodeship';
+
+// `videoToPolice`: zgłoszenie ma film i idzie na Policję.
+export const policyNote = (policy: RecipientPolicy, videoToPolice = false): string | null =>
   policy === 'voivodeship' ? 'Ta kategoria jest zawsze zgłaszana na wojewódzką skrzynkę „Stop agresji drogowej”, a nie do komisariatu.'
-    : policy === 'police' ? 'Ta kategoria jest zawsze zgłaszana na Policję.'
-      : null;
+    : videoToPolice ? 'Zgłoszenie z filmem trafia na wojewódzką skrzynkę „Stop agresji drogowej”, a nie do komisariatu.'
+      : policy === 'police' ? 'Ta kategoria jest zawsze zgłaszana na Policję.'
+        : null;
