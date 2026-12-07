@@ -44,5 +44,7 @@ export const isPasskeyCancelled = (e: any): boolean => /UserCancelled|Cancelled|
 export const isPasskeyTimeout = (e: any): boolean => /doesn'?t finish on time|timed? ?out/i.test(String(e?.message ?? ''));
 
 // „Passkeys not supported for this app” bywa zgłaszane z innym kodem niż NotSupported (UD-MOBILE-10) – poznajemy po treści.
+// Credential Manager zwraca tekst w języku systemu (pl: „Klucze dostępu nie są obsługiwane dla tej aplikacji”).
 export const isPasskeyUnavailable = (e: any): boolean =>
-  /^(NoCredentials|NotSupported)$/.test(String(e?.error ?? '')) || /passkeys not supported for this app/i.test(String(e?.message ?? ''));
+  /^(NoCredentials|NotSupported)$/.test(String(e?.error ?? '')) ||
+  /passkeys not supported for this app|klucze dostępu nie są obsługiwane dla tej aplikacji/i.test(String(e?.message ?? ''));
