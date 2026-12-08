@@ -4,6 +4,8 @@
 - Aparat w poczekalni: przy zdjęciach w poziomie licznik zdjęć auta jest obok wskaźnika GPS, a nie na środku podglądu.
 - Film w zgłoszeniu (Android i iPhone): do zgłoszenia możesz dołączyć jeden film z dźwiękiem (do 25 s), nagrany aparatem w aplikacji albo z poczekalni – wtedy z maksymalnie dwoma zdjęciami. Gdy masz sam film, wskaż klatkę z czytelną tablicą: posłuży za zdjęcie pojazdu, a numer odczytamy z niej automatycznie.
 - Nowe kategorie: hałas i spaliny oraz drift – tylko z filmem. Każde zgłoszenie z filmem kierowane na Policję trafia do wojewódzkiej skrzynki „Stop agresji drogowej”.
+- Zgłoszenie z filmem: „Byłem świadkiem momentu parkowania” jest zaznaczone na stałe.
+- Jazda po chodniku: w treści zgłoszenia nie ma już zdania o świadku momentu parkowania.
 
 ## v1.5.3 — 2026-12-04
 

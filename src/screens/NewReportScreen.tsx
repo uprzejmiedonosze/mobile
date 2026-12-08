@@ -381,6 +381,8 @@ export function NewReportScreen({ navigation, route }: any) {
   const video = useWaitingRoom((st) => (videoEnabled && videoId ? st.photos.find((p) => p.id === videoId) : undefined)) ?? null;
   const serverVideo = app?.video?.url ? app.video : null;
   const hasVideo = !!video || !!serverVideo;
+  // Z filmem zawsze „świadek” (pole zablokowane); wybór użytkownika zostaje w form i wraca po usunięciu filmu.
+  const witness = hasVideo || form.witness;
   const sentVideo = useRef(''); // uri filmu, który już leży w szkicu
   const [videoBusy, setVideoBusy] = useState<string | null>(null);
   const batch = usePhotoBatch({ app, ensureDraft, applyApp, onSuggestion, onError: fail, onCarExif: applyCarExif, maxPhotos: maxPhotos(hasVideo) });
@@ -536,7 +538,7 @@ export function NewReportScreen({ navigation, route }: any) {
         city: geo.city, voivodeship: geo.voivodeship, district: geo.district, county: geo.county,
         municipality: geo.municipality, postcode: geo.postcode, lat, lng,
         datetime: form.datetime || nowIso(), dtFromPicture: form.dtFromPicture, category: form.category,
-        extensions: form.extensions, comment: form.comment.trim(), witness: form.witness, stopAgresji: unit,
+        extensions: form.extensions, comment: form.comment.trim(), witness, stopAgresji: unit,
       };
       // film przed zapisem formularza: serwer sprawdza go przy zapisie (hałas/drift, limit zdjęć)
       if (video && sentVideo.current !== video.uri) {
@@ -689,7 +691,7 @@ export function NewReportScreen({ navigation, route }: any) {
         <CategoryRow c={otherCat ?? { id: 0, title: 'Pozostałe przypadki', short: 'Opisz sytuację w komentarzu.' }} on={form.category === 0} onPress={() => chooseCategory(0)} onMore={otherCat ? setCatInfo : undefined} />
 
         <L>Komentarz{form.category === 0 ? ' (wymagany)' : ''}</L>
-        <MultilineInput style={[input, { minHeight: 80, textAlignVertical: 'top' }]} value={form.comment} onChangeText={(t) => set('comment', t)} onEndEditing={() => { const w = !form.witness && commentWarning(form.comment); if (w) toast.info(`${w} Sprawdź opcję „świadek momentu parkowania”.`); }} placeholder="Dodatkowy opis wykroczenia" />
+        <MultilineInput style={[input, { minHeight: 80, textAlignVertical: 'top' }]} value={form.comment} onChangeText={(t) => set('comment', t)} onEndEditing={() => { const w = !witness && commentWarning(form.comment); if (w) toast.info(`${w} Sprawdź opcję „świadek momentu parkowania”.`); }} placeholder="Dodatkowy opis wykroczenia" />
         {fieldErr('comment')}
         {/* jak na webie: ostrzeżenie o masie pojazdu jest częścią pola komentarza; przy dwóch pojazdach z numerem tablicy */}
         {weightWarning ? <Text style={{ color: ud.warning, marginTop: 6 }}>{form.plateId2 ? `${form.plateId}: ` : ''}{weightWarning}</Text> : null}
@@ -708,8 +710,8 @@ export function NewReportScreen({ navigation, route }: any) {
         <H>Oświadczenia</H>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {/* jak na www: `bylam` z backendu (sexStrings) – „Byłem/Byłam/Byłam/em świadkiem …” */}
-          <Text style={{ flex: 1, color: ud.text }}>{bylam.charAt(0).toUpperCase() + bylam.slice(1)} świadkiem momentu parkowania</Text>
-          <Switch value={form.witness} onValueChange={(v) => set('witness', v)} {...switchColors} />
+          <Text style={{ flex: 1, color: ud.text, opacity: hasVideo ? 0.4 : 1 }}>{bylam.charAt(0).toUpperCase() + bylam.slice(1)} świadkiem momentu parkowania</Text>
+          <Switch value={witness} disabled={hasVideo} onValueChange={(v) => set('witness', v)} {...switchColors} />
         </View>
 
         <View style={{ marginTop: 20 }}>
