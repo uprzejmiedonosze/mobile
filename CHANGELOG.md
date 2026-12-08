@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+## v1.6.1 — 2026-12-08
+
 - Ekran główny: najważniejszy przycisk to teraz „Zrób zdjęcie lub film” – zdjęcia i filmy trafiają do poczekalni, a zgłoszenie przygotujesz później. Nowe zgłoszenie i poczekalnia są w dolnym menu.
 - Aparat w poczekalni: przy zdjęciach w poziomie licznik zdjęć auta jest obok wskaźnika GPS, a nie na środku podglądu.
 - Film w zgłoszeniu (Android i iPhone): do zgłoszenia możesz dołączyć jeden film z dźwiękiem (do 25 s), nagrany aparatem w aplikacji albo z poczekalni – wtedy z maksymalnie dwoma zdjęciami. Gdy masz sam film, wskaż klatkę z czytelną tablicą: posłuży za zdjęcie pojazdu, a numer odczytamy z niej automatycznie.
