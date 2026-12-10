@@ -1,7 +1,7 @@
 jest.mock('expo-secure-store', () => ({ getItem: () => null })); // config.ts czyta flagę konta demo
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
-import { passkeysAllowed, isPasskeyCancelled, isPasskeyUnavailable, isPasskeyTimeout, webAuthnRequest } from '../src/lib/passkey';
+import { passkeysAllowed, isPasskeyCancelled, isPasskeyUnavailable, isPasskeyTimeout, isPasskeyAssociationPending, webAuthnRequest } from '../src/lib/passkey';
 
 describe('passkeysAllowed', () => {
   it('włączone tylko na prod z natywnym modułem', () => {
@@ -35,6 +35,14 @@ describe('isPasskeyTimeout', () => {
     expect(isPasskeyTimeout(new Error("Request doesn't finish on time!"))).toBe(true);
     expect(isPasskeyTimeout(new Error('fetch failed'))).toBe(false);
     expect(isPasskeyTimeout(null)).toBe(false);
+  });
+});
+
+describe('isPasskeyAssociationPending', () => {
+  it('rozpoznaje chwilowy błąd weryfikacji webcredentials na iOS', () => {
+    expect(isPasskeyAssociationPending(new Error('The operation couldn’t be completed. Unable to verify webcredentials association of X with domain uprzejmiedonosze.net. Please try again in a few seconds.'))).toBe(true);
+    expect(isPasskeyAssociationPending(new Error('fetch failed'))).toBe(false);
+    expect(isPasskeyAssociationPending(null)).toBe(false);
   });
 });
 

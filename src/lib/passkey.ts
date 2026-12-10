@@ -43,6 +43,11 @@ export const isPasskeyCancelled = (e: any): boolean => /UserCancelled|Cancelled|
 // to bezczynność użytkownika, nie usterka: nie idzie do Sentry.
 export const isPasskeyTimeout = (e: any): boolean => /doesn'?t finish on time|timed? ?out/i.test(String(e?.message ?? ''));
 
+// iOS nie potrafi chwilowo zweryfikować powiązania webcredentials (apple-app-site-association pobiera przez CDN Apple, więc
+// bywa to świeża instalacja, brak sieci albo cache Apple) – komunikat sam prosi o ponowienie za kilka sekund. To nie usterka kodu.
+export const isPasskeyAssociationPending = (e: any): boolean =>
+  /unable to verify webcredentials association/i.test(String(e?.message ?? ''));
+
 // „Passkeys not supported for this app” bywa zgłaszane z innym kodem niż NotSupported (UD-MOBILE-10) – poznajemy po treści.
 // Credential Manager zwraca tekst w języku systemu (pl: „Klucze dostępu nie są obsługiwane dla tej aplikacji”).
 export const isPasskeyUnavailable = (e: any): boolean =>
