@@ -4,7 +4,7 @@ import { udConfig } from '../config';
 import { clientHeaders } from '../lib/appVersion';
 import { logFetch } from '../lib/log';
 import { getPasskeyLib, webAuthnRequest } from '../lib/passkey';
-import { ApiError, apiJson, authFetch } from './udApi';
+import { ApiError, apiJson, authFetch, handleUpgradeRequired } from './udApi';
 import type { Passkey } from './user';
 
 type Opts = { options: any; state: string };
@@ -19,6 +19,7 @@ const json = (body: unknown): RequestInit => ({
 export async function anonPost<T>(path: string, body: unknown, fallback: string): Promise<T> {
   const init = json(body);
   const res = await logFetch('auth', `${udConfig.base}${path}`, { ...init, headers: { ...(init.headers as any), ...clientHeaders() } });
+  if (res.status === 426) await handleUpgradeRequired(res);
   return apiJson<T>(res, fallback);
 }
 

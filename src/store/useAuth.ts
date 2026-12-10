@@ -206,7 +206,8 @@ export const useAuth = create<Auth>((set, get) => ({
         return;
       }
       set({ status: 'error', error: m });
-      log.fail('auth', new Error(`Passkey: ${m}`));
+      // status musi przejść dalej: po nim log.fail odróżnia błędy oczekiwane (426, 429) od usterek
+      log.fail('auth', Object.assign(new Error(`Passkey: ${m}`), { status: e?.status }));
     }
   },
   applySession: (s) => set({ idToken: s.idToken, refreshToken: s.refreshToken, expiresAt: s.expiresAt, email: s.email || get().email }),

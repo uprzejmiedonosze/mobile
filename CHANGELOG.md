@@ -1,5 +1,7 @@
 ## RELEASE-CANDIDATE
 
+- Logowanie passkeyem lub na konto demo w zbyt starej wersji aplikacji pokazuje ekran aktualizacji, a nie tylko komunikat o błędzie.
+
 ## v1.6.1 — 2026-12-08
 
 - Ekran główny: najważniejszy przycisk to teraz „Zrób zdjęcie lub film” – zdjęcia i filmy trafiają do poczekalni, a zgłoszenie przygotujesz później. Nowe zgłoszenie i poczekalnia są w dolnym menu.

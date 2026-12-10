@@ -71,7 +71,7 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 export const UPLOAD_TIMEOUT_MS = 90_000;
 
 // 426 = serwer wymaga nowszej wersji aplikacji → ekran blokujący (useAppUpdate), niezależnie od wołającego.
-async function handleUpgradeRequired(res: Response): Promise<never> {
+export async function handleUpgradeRequired(res: Response): Promise<never> {
   let body: any = null;
   try { body = await res.clone().json(); } catch { /* nie-JSON */ }
   useAppUpdate.getState().require({ storeUrl: body?.storeUrl, error: body?.error });
