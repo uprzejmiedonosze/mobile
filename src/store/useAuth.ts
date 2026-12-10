@@ -20,7 +20,7 @@ import { demoMode, googleConfig, udEnv } from '../config';
 import { cachedServerSchema, cachedSession, clearCache, saveServerSchema, saveSession, useCacheFor } from '../lib/startupCache';
 import { demoCustomToken, enterDemo, isDemoEmail, leaveDemo } from '../lib/demoLogin';
 import { loginWithPasskey } from '../api/passkey';
-import { isPasskeyCancelled, isPasskeyTimeout, isPasskeyUnavailable } from '../lib/passkey';
+import { isPasskeyAssociationPending, isPasskeyCancelled, isPasskeyTimeout, isPasskeyUnavailable } from '../lib/passkey';
 
 // UWAGA: @react-native-google-signin/google-signin czyta natywny moduł (TurboModuleRegistry)
 // już na poziomie SWOJEGO pliku, w chwili gdy JS go require'uje – nie dopiero przy wywołaniu
@@ -204,6 +204,11 @@ export const useAuth = create<Auth>((set, get) => ({
       if (isPasskeyTimeout(e)) {
         set({ status: 'error', error: 'Upłynął czas na potwierdzenie passkeya. Spróbuj ponownie.' });
         log.warn('auth', `Passkey timeout: ${m}`);
+        return;
+      }
+      if (isPasskeyAssociationPending(e)) {
+        set({ status: 'error', error: 'iOS chwilowo nie może zweryfikować passkeya. Spróbuj ponownie za kilka sekund albo zaloguj się linkiem z maila.' });
+        log.warn('auth', `Passkey association: ${m}`);
         return;
       }
       set({ status: 'error', error: m });
