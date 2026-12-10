@@ -102,6 +102,11 @@ npm i
 npm run start          # expo start — scan QR in Expo Go (same Wi-Fi network)
 npm run start -- -c    # same, but clears Metro cache (needed after editing .env)
 make dev | dev-staging | dev-prod   # Metro + dev client on the phone, live JS reload without an APK build (env from .env or forced)
+make help                             # wszystkie targety
+make sim | sim-release [DEVICE=…] [UD=staging|prod]   [PORT=8082 dla sim] # symulator iOS: dev client z Metro | build Release bez Metro
+make sim-link LINK=/app/list          # deep link w symulatorze
+make prebuild [P=ios|android] [CLEAN=1]   # katalogi natywne od nowa (po zmianie app.config.js, pluginów, bibliotek natywnych)
+make build-dev | build-staging [P=android|ios]   # wewnętrzne buildy EAS w chmurze (limit planu Free); make builds = lista
 npm run android         # expo start --android
 npm run ios             # expo start --ios
 npm test                 # jest (ts-jest, tests live in __tests__/)
@@ -111,6 +116,7 @@ npm run test:contract:local|staging   # kontrakt API na prawdziwym backendzie (d
 npm run e2e:local|staging             # Maestro na telefonie (e2e/run.sh), patrz docs/TESTING.md
 make release-patch|minor|major        # wydanie: CHANGELOG.md + VERSION + tag vX.Y.Z; tag odpala GitHub Actions (eas build --local + Play beta), docs/RELEASE.md
 make rc-play [REF=gałąź]              # kandydat X.Y.0-rcN (produkcja) do Play internal przez GitHub Actions (buildy tylko tam, nie na serwerach EAS)
+make testflight [REF=gałąź]           # build iOS (produkcja) do TestFlight przez GitHub Actions
 make release-notes [RC=1]             # podgląd „Co nowego” do Play (≤500 zn.; dłuższą sekcję streszcza `claude -p`)
 ```
 

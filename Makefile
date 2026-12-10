@@ -1,14 +1,14 @@
 # Testy bez builda i urządzenia: typecheck + jednostkowe + kontraktowe (docs/TESTING.md).
-# test-dev     – backend w dockerze (../uprzejmiedonosze: `make dev`, po zmianach `make export`)
-# test-staging – https://staging.uprzejmiedonosze.net (wymaga pliku service account, patrz e2e/session.mjs)
-# e2e-dev / e2e-staging – Maestro na prawdziwym telefonie (wymaga dev clienta i USB), poza `test-*`.
+# Lista targetów: `make help`. test-dev wymaga backendu w dockerze (../uprzejmiedonosze: `make dev`, po zmianach `make export`),
+# test-staging pliku service account (e2e/session.mjs), e2e-* telefonu z dev clientem na USB.
 
 .DEFAULT_GOAL := help
 
 .PHONY: help
 help: ## Lista targetów
-	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+	@awk -F':.*## ' '/^##@ /{printf "\n%s\n", substr($$0, 5)} /^[a-z0-9-]+:.*## /{printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
+##@ Testy
 .PHONY: test-unit
 test-unit: ## typecheck + testy jednostkowe (bez sieci)
 	npm run typecheck
@@ -33,6 +33,7 @@ test-staging: test-unit ## pełny zestaw na stagingu (kontrakt: staging, e@niera
 ANDROID_HOME ?= $(shell adb=$$(command -v adb) && cd "$$(dirname "$$(readlink -f "$$adb")")/.." && pwd)
 export ANDROID_HOME
 
+##@ Metro (dev client na telefonie)
 .PHONY: dev dev-staging dev-prod
 dev: ## Metro z dev clientem, środowisko z .env (zmiany JS na żywo, bez builda)
 	APP_VARIANT=development npx expo start --dev-client -c
@@ -43,6 +44,54 @@ dev-staging: ## Metro z dev clientem na backendzie stagingu
 dev-prod: ## Metro z dev clientem na backendzie produkcji (prawdziwe dane!)
 	APP_VARIANT=development EXPO_PUBLIC_UD_ENV=prod npx expo start --dev-client -c
 
+##@ Symulator iOS (budowany lokalnie, bez limitu EAS)
+# DEVICE="iPhone Air" wybiera symulator, UD=staging|prod wymusza backend (domyślnie z .env). Pakiet i scheme jak w dev
+# (…pro.dev, udpro-dev).
+# PORT=8082: Metro na innym porcie, gdy 8081 zajmuje Docker backendu.
+# Po zmianie app.config.js, pluginów albo natywnych bibliotek: `make prebuild`.
+SIM_ENV = APP_VARIANT=development SENTRY_DISABLE_AUTO_UPLOAD=true $(if $(UD),EXPO_PUBLIC_UD_ENV=$(UD))
+SIM_RUN = $(SIM_ENV) npx expo run:ios $(if $(DEVICE),--device "$(DEVICE)")
+LINK ?= /app/camera
+
+.PHONY: sim sim-release sim-link prebuild
+sim: | ios ## Dev client w symulatorze + Metro, zmiany JS na żywo (DEVICE=…, UD=…, PORT=…)
+	$(SIM_RUN) $(if $(PORT),--port $(PORT))
+
+sim-release: | ios ## Build Release w symulatorze, działa bez Metro; zastępuje dev client (DEVICE=…, UD=…)
+	$(SIM_RUN) --configuration Release --no-bundler
+
+sim-link: ## Otwiera deep link w symulatorze (LINK=/app/list, DEVICE=…)
+	xcrun simctl openurl "$(or $(DEVICE),booted)" "udpro-dev://$(LINK)"
+
+# brak katalogu ios/ → najpierw prebuild przez nasz target (patrz niżej, po co)
+ios:
+	@$(MAKE) prebuild P=ios
+
+# expo prebuild przepisuje w package.json skrypty android/ios na `expo run:*` – cofamy tylko te dwie linie,
+# inaczej drzewo jest brudne i `make release-*` staje na check-git-clean.
+prebuild: ## Generuje od nowa katalogi natywne (P=ios|android, domyślnie oba; CLEAN=1 od zera)
+	APP_VARIANT=development npx expo prebuild $(if $(P),--platform $(P)) $(if $(CLEAN),--clean); s=$$?; \
+	sed -i '' -E 's/"(android|ios)": "expo run:(android|ios)"/"\1": "expo start --\2"/' package.json; exit $$s
+
+##@ Buildy EAS w chmurze (zużywają miesięczny limit planu Free)
+# Tylko wewnętrzne. Produkcja i kandydaci powstają wyłącznie w GitHub Actions (sekcja „Wydania”, docs/RELEASE.md).
+EAS ?= eas
+P_EAS = $(or $(P),android)
+
+.PHONY: build-dev build-staging builds credentials
+build-dev: ## Dev client (P=android|ios, domyślnie android); potem `make dev`
+	$(EAS) build --profile development --platform $(P_EAS)
+
+build-staging: ## Wewnętrzny build na stagingu do instalacji (P=android|ios)
+	$(EAS) build --profile staging --platform $(P_EAS)
+
+builds: ## Ostatnie buildy w EAS (P=android|ios, domyślnie wszystkie)
+	$(EAS) build:list --limit 10 $(if $(P),--platform $(P))
+
+credentials: ## Klucze i certyfikaty w EAS (P=android|ios)
+	$(EAS) credentials --platform $(P_EAS)
+
+##@ e2e (Maestro)
 .PHONY: e2e-dev
 e2e-dev: ## Maestro na telefonie przeciw lokalnemu dockerowi
 	npm run e2e:local
@@ -51,7 +100,8 @@ e2e-dev: ## Maestro na telefonie przeciw lokalnemu dockerowi
 e2e-staging: ## Maestro na telefonie przeciw stagingowi
 	npm run e2e:staging
 
-# ── Release do sklepów (docs/RELEASE.md) ─────────────────────────────────────
+##@ Wydania (GitHub Actions)
+# Release do sklepów, docs/RELEASE.md.
 #
 # SemVer, źródłem prawdy są tagi `vX.Y.Z` (scripts/bump-version.sh); versionCode Androida nadaje EAS (autoIncrement).
 # Buildy i wysyłka do Play idą wyłącznie przez GitHub Actions (.github/workflows/release-android.yml, `eas build --local`).
@@ -63,7 +113,7 @@ e2e-staging: ## Maestro na telefonie przeciw stagingowi
 .PHONY: check-git-clean check-branch-main release-check bump-version \
 	release-patch release-minor release-major tag-release \
 	release-notes log-from-last-tag play-notes play-notes-rc \
-	rc-play release-android-run workflow-runs
+	rc-play testflight release-android-run workflow-runs
 
 check-git-clean:
 	@echo "==> Checking if the repo is clean"
@@ -149,8 +199,12 @@ rc-play: ## Kandydat X.Y.0-rcN (produkcja) do Google Play internal przez GitHub 
 release-android-run: ## Ponów wydanie Androida dla bieżącego tagu przez GitHub Actions (gdy push tagu go nie uruchomił)
 	$(GH_WF) --ref "v$$(tr -d '[:space:]' < VERSION)" -f profile=production
 
-workflow-runs: ## Ostatnie uruchomienia wydań w GitHub Actions
+testflight: ## Build iOS (produkcja) do TestFlight przez GitHub Actions, z origin/main (REF=gałąź)
+	gh workflow run release-ios.yml --ref "$(or $(REF),main)"
+
+workflow-runs: ## Ostatnie uruchomienia wydań w GitHub Actions (Android i iOS)
 	gh run list --workflow release-android.yml --limit 10
+	gh run list --workflow release-ios.yml --limit 10
 
 # Nazwa wydania + „Co nowego” w Play (scripts/play-notes.js; klucz z secrets/ albo $$PLAY_SERVICE_ACCOUNT_JSON).
 # Workflow robi to sam po submit – te targety są do poprawek ręcznych. CODE=N wskazuje build (domyślnie najnowszy na torze).
