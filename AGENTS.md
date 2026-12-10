@@ -13,6 +13,7 @@ w nieosiągalnych ekranach pipeline'u. Dolne menu (`UdTabs`) i zakładki siedzą
 (`src/lib/goTab.ts`, stos = [Start, zakładka], bez „wstecz”), na ekrany procesów zwykłym `navigate`/`push`. `NewReport` z `editId`/`waitingIds`/`fromWaiting`
 to ekran procesu. Szczegóły zgłoszenia z listy to arkusz `Report` (`ReportSheet` + `useReportSheet`). Deep linki `udpro:///app`, `/app/new`,
 `/app/list`, `/app/waiting`, `/app/account`, `/app/camera` (dev: `udpro-dev`): lista w `src/lib/deepLink.ts`; bez sesji są ignorowane.
+Android i iOS: skrót „Zdjęcie/film” pod ikoną appki (`plugins/withShortcuts.js`) otwiera `/app/camera`. Na iOS plugin dopisuje kod w `AppDelegate.swift`: po podbiciu Expo prebuild może się wywrócić na brakującym fragmencie – trzeba wtedy poprawić kotwice w pluginie.
 Everything goes through the JWT REST API (`/api/rest/*`, Firebase Bearer) — never the cookie-based
 `/api/app/*` the web uses; both share their implementation in the backend's `src/inc/API.php`.
 

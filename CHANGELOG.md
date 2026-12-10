@@ -1,6 +1,7 @@
 ## RELEASE-CANDIDATE
 
 - Logowanie passkeyem lub na konto demo w zbyt starej wersji aplikacji pokazuje ekran aktualizacji, a nie tylko komunikat o błędzie.
+- Android i iPhone: po przytrzymaniu ikony aplikacji jest skrót „Zdjęcie/film”, który od razu otwiera aparat.
 
 ## v1.6.1 — 2026-12-08
 

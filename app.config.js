@@ -46,5 +46,6 @@ module.exports = ({ config }) => ({
   // QR z `expo start --dev-client` otwiera exp+<slug>://, a slug jest wspólny dla wszystkich wariantów. Bez tego
   // plugin (stosowany automatycznie) dopisywał ten scheme też do buildów staging/prod, więc skan QR otwierał appkę
   // ze sklepu zamiast dev clienta.
-  plugins: [...(config.plugins ?? []), ['expo-dev-client', { addGeneratedScheme: IS_DEV }]],
+  // skrót „Zdjęcie/film” pod ikoną appki (Android i iOS)
+  plugins: [...(config.plugins ?? []), './plugins/withShortcuts', ['expo-dev-client', { addGeneratedScheme: IS_DEV }]],
 });
