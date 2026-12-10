@@ -20,3 +20,23 @@ describe('parseCache', () => {
     expect(parseCache(raw({}), 'prod', '')).toBeNull();
   });
 });
+
+test('schemat backendu wraca z cache po ponownym odczycie pliku', () => {
+  const { useCacheFor, cachedServerSchema, saveServerSchema, clearCache } = require('../src/lib/startupCache');
+  const fs = require('expo-file-system');
+  let stored = '';
+  fs.File = class {
+    get exists() { return !!stored; }
+    textSync() { return stored; }
+    write(v: string) { stored = v; }
+    delete() { stored = ''; }
+  };
+  useCacheFor('prod', 'a@b.pl');
+  expect(cachedServerSchema()).toBeNull();
+  saveServerSchema(11);
+  useCacheFor('staging', 'a@b.pl'); // inny klucz czyści pamięć…
+  useCacheFor('prod', 'a@b.pl'); // …a powrót czyta z pliku
+  expect(cachedServerSchema()).toBe(11);
+  clearCache();
+  expect(cachedServerSchema()).toBeNull();
+});

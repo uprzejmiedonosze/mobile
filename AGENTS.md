@@ -82,6 +82,7 @@ z filmem wysyła zawsze na wojewódzką skrzynkę „Stop agresji drogowej” (`
 przy backendzie bez filmu (`availableCategories`). Flag testowych (`beta`, `features.adHocReports`) już nie ma; wydane 1.3.x nie umieją dołączyć filmu, więc
 backend z tą zmianą idzie na produkcję dopiero po wydaniu appki z `API_SCHEMA` 11 (426 dla starszych – docs/NFR.md). W drugą stronę film
 pokazujemy tylko przy backendzie, który go obsługuje: `X-UD-Server-Schema` ≥ 11 (`store/useServer`, `lib/useVideoEnabled`).
+Ostatni numer jest w cache szybkiego startu (`lib/startupCache.ts`), więc od drugiego uruchomienia film widać od razu.
 Obrót nagrań w poziomie przy appce zablokowanej w pionie: łatka `patches/expo-camera+*.patch` (patch-package w `postinstall`) i poprawka pliku po nagraniu
 w `lib/mp4Rotation.ts` (macierz `tkhd` z akcelerometru) – tylko Android. iOS: `expo-camera` zapisuje `.mov` (QuickTime; serwer przyjmuje `video/quicktime`, plik w
 poczekalni nazywa się `<id>.mp4`), `codec: 'avc1'` ustawia bitrate, obrotu pliku nie ruszamy (**do potwierdzenia na telefonie**). Klatka z filmu idzie do AI,

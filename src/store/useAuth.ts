@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { parseEmailSignInLink } from '../lib/emailLink';
 import { log } from '../lib/log';
 import { useNewReport } from './useNewReport';
+import { useServer } from './useServer';
 import {
   clearStoredAuth,
   refreshIdToken,
@@ -16,7 +17,7 @@ import {
 import { authFetch, validIdToken, verifySession } from '../api/udApi';
 import { clearUserKey } from '../api/userKey';
 import { demoMode, googleConfig, udEnv } from '../config';
-import { cachedSession, clearCache, saveSession, useCacheFor } from '../lib/startupCache';
+import { cachedServerSchema, cachedSession, clearCache, saveServerSchema, saveSession, useCacheFor } from '../lib/startupCache';
 import { demoCustomToken, enterDemo, isDemoEmail, leaveDemo } from '../lib/demoLogin';
 import { loginWithPasskey } from '../api/passkey';
 import { isPasskeyCancelled, isPasskeyTimeout, isPasskeyUnavailable } from '../lib/passkey';
@@ -234,6 +235,8 @@ export const useAuth = create<Auth>((set, get) => ({
       if (isRegistered && isTermsConfirmed) {
         useCacheFor(udEnv, email);
         saveSession({ name: name || j?.data?.name || '', isRegistered, isTermsConfirmed, isPatron });
+        const { schema } = useServer.getState(); // z nagłówka tej odpowiedzi
+        if (schema != null) saveServerSchema(schema);
       }
     } catch (e: any) {
       log.warn('auth', `checkRegistration: ${String(e?.message ?? e).slice(0, 150)}`);
@@ -250,6 +253,8 @@ export const useAuth = create<Auth>((set, get) => ({
       // Szybki start: znamy już konto i wiemy, że jest zarejestrowane → pokazujemy ekran główny od razu,
       // a token i rejestrację odświeżamy w tle (bez splasha czekającego na sieć).
       useCacheFor(udEnv, em ?? '');
+      const schema = cachedServerSchema();
+      if (schema != null) useServer.getState().setSchema(schema);
       const cached = em ? cachedSession() : null;
       if (cached?.isRegistered && cached.isTermsConfirmed) {
         set({

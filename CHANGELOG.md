@@ -2,6 +2,7 @@
 
 - Logowanie passkeyem lub na konto demo w zbyt starej wersji aplikacji pokazuje ekran aktualizacji, a nie tylko komunikat o błędzie.
 - Android i iPhone: po przytrzymaniu ikony aplikacji jest skrót „Zdjęcie/film”, który od razu otwiera aparat.
+- Aparat: przełącznik ZDJĘCIE/WIDEO pojawia się od razu, bez czekania na serwer (także bez zasięgu).
 
 ## v1.6.1 — 2026-12-08
 

@@ -1,5 +1,6 @@
 // Pamięć podręczna danych potrzebnych do pokazania ekranu głównego od razu po starcie (bez czekania na backend):
-// stan sesji (rejestracja, odznaka PRO) i ostatni pulpit. Po pokazaniu appka odświeża je w tle.
+// stan sesji (rejestracja, odznaka PRO), ostatni pulpit i schemat backendu (store/useServer.ts).
+// Po pokazaniu appka odświeża je w tle.
 // Jeden plik JSON w prywatnym katalogu appki, odczyt synchroniczny (kilka KB). Wpis dotyczy konkretnego środowiska i e-maila –
 // po zmianie konta albo środowiska (staging/prod) jest ignorowany, a przy wylogowaniu kasowany.
 import { File, Paths } from 'expo-file-system';
@@ -7,7 +8,7 @@ import type { Dashboard } from '../api/dashboard';
 import { log } from './log';
 
 export type CachedSession = { name: string; isRegistered: boolean; isTermsConfirmed: boolean; isPatron: boolean };
-export type StartupCache = { v: 1; env: string; email: string; session?: CachedSession; dashboard?: Dashboard };
+export type StartupCache = { v: 1; env: string; email: string; session?: CachedSession; dashboard?: Dashboard; serverSchema?: number };
 
 const VERSION = 1;
 const file = () => new File(Paths.document, 'startup-cache.json');
@@ -41,7 +42,7 @@ export function useCacheFor(env: string, email: string): void {
   }
 }
 
-function patch(p: Partial<Pick<StartupCache, 'session' | 'dashboard'>>): void {
+function patch(p: Partial<Pick<StartupCache, 'session' | 'dashboard' | 'serverSchema'>>): void {
   if (!key) return;
   memo = { v: VERSION, env: key.env, email: key.email, ...memo, ...p };
   try {
@@ -55,6 +56,8 @@ export const cachedSession = (): CachedSession | null => memo?.session ?? null;
 export const cachedDashboard = (): Dashboard | null => memo?.dashboard ?? null;
 export const saveSession = (session: CachedSession): void => patch({ session });
 export const saveDashboard = (dashboard: Dashboard): void => patch({ dashboard });
+export const cachedServerSchema = (): number | null => memo?.serverSchema ?? null;
+export const saveServerSchema = (serverSchema: number): void => patch({ serverSchema });
 
 export function clearCache(): void {
   key = null;
