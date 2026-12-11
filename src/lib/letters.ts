@@ -29,6 +29,26 @@ export const OUTCOME_LABELS: Record<LetterOutcome, string> = {
 
 export const outcomeLabel = (o: LetterOutcome): string => OUTCOME_LABELS[o] ?? OUTCOME_LABELS.unknown;
 
+// Efekt postępowania jako etykieta w kolorze statusu, który pismo nadaje zgłoszeniu (jak OUTCOME_STATUS na backendzie).
+// `status: null` = pismo nie rozstrzyga (kolor neutralny).
+export function outcomeBadge(o: LetterOutcome): { label: string; status: string | null } {
+  switch (o) {
+    case 'fined': return { label: 'Mandat', status: 'confirmed-fined' };
+    case 'instructed': return { label: 'Pouczenie', status: 'confirmed-instructed' };
+    case 'no_offence':
+    case 'perpetrator_unknown':
+    case 'dismissed_other': return { label: 'Zignorowane', status: 'confirmed-ignored' };
+    case 'in_progress': return { label: 'W toku', status: 'confirmed-sm' };
+    default: return { label: outcomeLabel(o), status: null };
+  }
+}
+
+// Tekst obok etykiety: przy „Zignorowane” dokładny powód odmowy, poza tym samo uzasadnienie (etykieta mówi resztę).
+export function outcomeDetail(c: LetterCase): string {
+  const ignored = outcomeBadge(c.outcome).status === 'confirmed-ignored';
+  return [ignored ? outcomeLabel(c.outcome) : null, c.reason].filter(Boolean).join(' – ');
+}
+
 // Pismo bez konkretnej sprawy (statystyka, ogólnik) – nie ma czego dopasowywać.
 export function kindNotice(kind: LetterKind, cases: number): string | null {
   if (kind === 'statistical') return 'To pismo zawiera zestawienie statystyczne – nie dotyczy konkretnego zgłoszenia.';

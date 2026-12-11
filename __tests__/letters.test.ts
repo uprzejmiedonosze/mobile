@@ -13,8 +13,7 @@ jest.mock('expo-file-system', () => ({ File: class { constructor(public uri: str
 import { analyzeLetter, applyLetter, type LetterAnalysis, type LetterCase, type LetterCaseResult, type LetterProposal } from '../src/api/letters';
 import { authFetch, isPhotoQuotaError, UPLOAD_TIMEOUT_MS } from '../src/api/udApi';
 import {
-  addressParts, buildApplyBody, caseSummary, compareCase, dateParts, scoreTone, LETTER_LINK_LABEL, letterEntry, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline, outcomeLabel,
-} from '../src/lib/letters';
+  addressParts, buildApplyBody, caseSummary, compareCase, dateParts, scoreTone, LETTER_LINK_LABEL, letterEntry, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline, outcomeLabel, outcomeBadge } from '../src/lib/letters';
 
 const mockedAuthFetch = authFetch as jest.Mock;
 
@@ -202,5 +201,14 @@ describe('lib/letters (prezentacja wyniku)', () => {
     expect(matchHeadline('candidates', 2)).toBe('Wybierz właściwe zgłoszenie');
     expect(matchHeadline('none', 1)).toBe('Nie znaleziono dokładnie pasującego zgłoszenia, ale sprawdź te.');
     expect(matchHeadline('none', 0)).toBe('Nie znaleziono pasującego zgłoszenia');
+  });
+});
+
+describe('efekt postępowania', () => {
+  it('daje etykietę w kolorze statusu', () => {
+    expect(outcomeBadge('fined')).toEqual({ label: 'Mandat', status: 'confirmed-fined' });
+    expect(outcomeBadge('instructed')).toEqual({ label: 'Pouczenie', status: 'confirmed-instructed' });
+    for (const o of ['no_offence', 'perpetrator_unknown', 'dismissed_other'] as const) expect(outcomeBadge(o).status).toBe('confirmed-ignored');
+    expect(outcomeBadge('unknown').status).toBeNull();
   });
 });

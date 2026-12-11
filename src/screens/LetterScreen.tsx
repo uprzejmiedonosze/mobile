@@ -13,10 +13,10 @@ import { ensureAiConsent } from '../lib/aiConsent';
 import { pickPhotos, takePhoto } from '../lib/gallery';
 import {
   addressParts, buildApplyBody, caseSummary, compareCase, dateParts, findCandidate, hasChanges, initialDraft, initialPick, kindNotice, matchHeadline,
-  outcomeLabel, scoreTone, type MatchState, type ProposalDraft, type TextPart,
+  outcomeBadge, outcomeDetail, outcomeLabel, scoreTone, type MatchState, type ProposalDraft, type TextPart,
 } from '../lib/letters';
 import { log } from '../lib/log';
-import { fmtShortDate } from '../lib/reports';
+import { fmtShortDate, statusColor } from '../lib/reports';
 import { downscale } from '../lib/resize';
 import { PATRONEM_DEFAULT } from '../lib/sex';
 import { usePhotoQuota } from '../lib/usePhotoQuota';
@@ -35,10 +35,10 @@ const Row = ({ on, onChange, title, children }: { on: boolean; onChange: (v: boo
   </View>
 );
 
-const TONE: Record<MatchState, { color: string; bg: string; mark: string; spoken: string }> = {
-  match: { color: ud.primaryDark, bg: '#d5eadf', mark: '✓', spoken: 'zgodne' },
-  partial: { color: '#8a5000', bg: '#fdebc8', mark: '≈', spoken: 'częściowo zgodne' },
-  mismatch: { color: '#b3261e', bg: '#fbdcda', mark: '✗', spoken: 'niezgodne' },
+const TONE: Record<MatchState, { color: string; bg: string; spoken: string }> = {
+  match: { color: ud.primaryDark, bg: '#d5eadf', spoken: 'zgodne' },
+  partial: { color: '#8a5000', bg: '#fdebc8', spoken: 'częściowo zgodne' },
+  mismatch: { color: '#b3261e', bg: '#fbdcda', spoken: 'niezgodne' },
 };
 const BAR_COLOR: Record<MatchState, string> = { match: ud.primary, partial: ud.plateUnverified, mismatch: ud.plateVerified };
 
@@ -55,23 +55,35 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
-// Zgłoszenie do wyboru: zdjęcie kontekstu, dane z wyróżnionymi różnicami względem pisma, pasek dopasowania i lista zgodności.
+// Efekt postępowania w kolorach statusów (tablica z listy zgłoszeń) – widać go bez czytania uzasadnienia.
+function OutcomeBadge({ outcome }: { outcome: LetterCaseResult['case']['outcome'] }) {
+  const { label, status } = outcomeBadge(outcome);
+  const c = status ? statusColor(status) : { fill: ud.lockedBg, stroke: ud.lockedBorder, text: ud.text };
+  return (
+    <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, paddingVertical: 4, borderRadius: ud.radiusPill, borderWidth: 2, borderColor: c.stroke, backgroundColor: c.fill }}>
+      <Text style={{ color: c.text, fontFamily: ud.fontBodyBold }}>{label}</Text>
+    </View>
+  );
+}
+
+// Zgłoszenie do wyboru: zdjęcie kontekstu, metryka z danymi pokolorowanymi wg zgodności z pismem i pasek dopasowania.
 function CandidateCard({ cand, letterCase, status, selected, onSelect }: { cand: LetterCandidate; letterCase: LetterCaseResult['case']; status: string; selected: boolean; onSelect: () => void }) {
   const [zoom, setZoom] = useState<number | null>(null);
   const fields = compareCase(letterCase, cand);
   const app = cand as unknown as UdApp; // imageUrl bierze z aplikacji tylko wersję zdjęcia; kandydat jej nie ma
   const thumb = imageUrl(cand.contextImage ?? undefined, app);
   const full = imageUrl(cand.contextImage ?? undefined, app, true);
-  // wyróżniamy tylko różnice – zgodne kawałki zostają zwykłym tekstem
+  // porównane z pismem kawałki metryki dostają kolor wyniku; reszta zostaje zwykłym tekstem
   const parts = (list: TextPart[]) => list.map((p, i) => {
     const f = fields.find((x) => x.key === p.key);
-    return f && f.state !== 'match'
+    return f
       ? <Text key={i} style={{ color: TONE[f.state].color, backgroundColor: TONE[f.state].bg, fontFamily: ud.fontBodyBold }}>{p.text}</Text>
       : <Text key={i}>{p.text}</Text>;
   });
   return (
     <>
       <Pressable onPress={onSelect} accessibilityRole="radio" accessibilityState={{ selected }}
+        accessibilityHint={fields.map((f) => `${f.label}: ${TONE[f.state].spoken}`).join(', ')}
         style={{ marginTop: 8, padding: 10, borderRadius: ud.radiusButton, borderWidth: 2, borderColor: selected ? ud.primary : ud.hairline, backgroundColor: selected ? ud.primaryContainer : ud.surface }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {thumb ? (
@@ -81,22 +93,15 @@ function CandidateCard({ cand, letterCase, status, selected, onSelect }: { cand:
           ) : null}
           <View style={{ flex: 1 }}>
             <Text style={{ color: ud.heading, fontFamily: ud.fontBodyBold }}>
-              {parts([...(cand.number ? [{ text: cand.plate ? `${cand.number} · ` : cand.number }] : []), ...(cand.plate ? [{ text: cand.plate, key: 'plate' as const }] : [])])}
+              {parts([...(cand.number ? [{ text: cand.number, key: 'ud' as const }] : []), ...(cand.number && cand.plate ? [{ text: ' · ' }] : []), ...(cand.plate ? [{ text: cand.plate, key: 'plate' as const }] : [])])}
             </Text>
             <Text style={{ color: ud.text }}>
               {parts([...(cand.date ? dateParts(cand.date) : []), ...(cand.date && cand.address ? [{ text: ' · ' }] : []), ...(cand.address ? addressParts(cand.address) : [])])}
             </Text>
-            <Text style={{ color: ud.muted, fontSize: 12, marginTop: 2 }}>{`Status: ${status}${cand.externalId ? ` · sprawa ${cand.externalId}` : ''}`}</Text>
+            <Text style={{ color: ud.muted, fontSize: 12, marginTop: 2 }}>{parts([{ text: `Status: ${status}` }, ...(cand.externalId ? [{ text: ' · ' }, { text: `sprawa ${cand.externalId}`, key: 'externalId' as const }] : [])])}</Text>
           </View>
         </View>
         <ScoreBar score={cand.score} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {fields.map((f) => (
-            <View key={f.key} accessible accessibilityLabel={`${f.label}: ${TONE[f.state].spoken}`} style={{ borderRadius: ud.radiusPill, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: TONE[f.state].bg }}>
-              <Text style={{ color: TONE[f.state].color, fontSize: 12, fontFamily: ud.fontBodyBold }}>{`${TONE[f.state].mark} ${f.label}`}</Text>
-            </View>
-          ))}
-        </View>
       </Pressable>
       {/* poza kartą: dotknięcia w podglądzie nie mogą wybierać zgłoszenia (reset propozycji) */}
       {full ? <ImageViewer urls={[full]} index={zoom} onClose={() => setZoom(null)} /> : null}
@@ -140,7 +145,8 @@ function CaseCard({ result, letter, statuses }: { result: LetterCaseResult; lett
     <UdCard>
       <Text style={{ color: ud.muted, fontSize: 12, letterSpacing: 0.5 }}>PISMO DOTYCZY</Text>
       <Text style={{ color: ud.heading, fontFamily: ud.fontBodyBold, marginTop: 2 }}>{caseSummary(result.case)}</Text>
-      <Text style={{ color: ud.text, marginTop: 4 }}>{outcomeLabel(result.case.outcome)}{result.case.reason ? ` – ${result.case.reason}` : ''}</Text>
+      <OutcomeBadge outcome={result.case.outcome} />
+      {outcomeDetail(result.case) ? <Text style={{ color: ud.text, marginTop: 4 }}>{outcomeDetail(result.case)}</Text> : null}
       {result.case.ids.rsow || result.case.ids.ersow || result.case.ids.ldz || result.case.ids.caseMark ? (
         <Text style={{ color: ud.muted, marginTop: 2 }}>
           {[result.case.ids.rsow && `RSOW ${result.case.ids.rsow}`, result.case.ids.ersow && `eRSOW ${result.case.ids.ersow}`, result.case.ids.ldz && `L.dz. ${result.case.ids.ldz}`, result.case.ids.caseMark].filter(Boolean).join(' · ')}

@@ -1,4 +1,5 @@
 ## RELEASE-CANDIDATE
+- Pismo z policji lub SM: dane zgłoszenia (numer, tablica, data, adres) są kolorowane według zgodności z pismem, a efekt postępowania – mandat, pouczenie lub zignorowane – widać od razu w kolorze statusu.
 
 ## v1.6.2 — 2026-12-10
 
