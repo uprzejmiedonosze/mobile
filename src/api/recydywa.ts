@@ -7,10 +7,11 @@ import { userKeyHeaders } from './userKey';
 // w RecydywaStore.php) – ile razy tablica była już zgłaszana, a przy sharedHistory (2+ zgłoszeń
 // od 2+ osób) też historia zgłoszeń. Ten sam mechanizm co MCP check_plate. Auth: Bearer,
 // wymaga rejestracji i zaakceptowanego regulaminu (jak /api/rest/geo) – bez tokenu nie wołamy.
-export async function fetchRecydywa(plateId: string, token?: string): Promise<RecydywaInfo | null> {
+// `appId` = własne zgłoszenie w trakcie pisania: odpowiedź ma wtedy `suggestion` (zdania do komentarza).
+export async function fetchRecydywa(plateId: string, token?: string, appId?: string): Promise<RecydywaInfo | null> {
   if (!token) return null;
   try {
-    const res = await logFetch('recydywa', `${udConfig.base}/api/rest/recydywa/${encodeURIComponent(plateId)}`, {
+    const res = await logFetch('recydywa', `${udConfig.base}/api/rest/recydywa/${encodeURIComponent(plateId)}${appId ? `?appId=${encodeURIComponent(appId)}` : ''}`, {
       headers: { Authorization: `Bearer ${token}`, ...(await userKeyHeaders(token)) },
     });
     if (!res.ok) {

@@ -1,5 +1,5 @@
 // Czyste helpery prezentacji listy zgłoszeń (testowalne bez RN).
-import type { RecydywaEntry, RecydywaInfo } from '../types';
+import type { RecydywaEntry, RecydywaInfo, RecydywaSentence } from '../types';
 
 const WD = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
@@ -176,4 +176,30 @@ export function nextStepHint(f: { photosOk: boolean; uploading: boolean; geoBusy
 export function recydywaBadge(r?: { appsCnt: number; usersCnt: number }): { apps: number; users: number | null } | null {
   if (!r || !(r.appsCnt > 1)) return null;
   return { apps: r.appsCnt, users: r.usersCnt > 1 ? r.usersCnt : null };
+}
+
+// Zdania o recydywie do komentarza, jak na webie (new-app/recydywa-suggestion.js).
+export function suggestionPlate(plateId: string): string {
+  return plateId.replace(/\s+/g, '').toUpperCase().slice(0, 8);
+}
+
+// Do zaproponowania: zdania, których w komentarzu jeszcze nie ma, połączone spacją ('' = nic).
+export function suggestionText(sentences: RecydywaSentence[], comment: string): string {
+  return sentences.map((s) => s.text).filter((t) => !comment.includes(t)).join(' ');
+}
+
+export function appendSentence(comment: string, text: string): string {
+  const c = comment.trim();
+  return c + (c === '' ? '' : /[.!?]$/.test(c) ? ' ' : '. ') + text;
+}
+
+// null, gdy autor zmienił dodany tekst i nie da się go wyciąć.
+export function removeSentence(comment: string, text: string): string | null {
+  return comment.includes(text) ? comment.replace(text, '').trim() : null;
+}
+
+// Zdania z sugestii, które już stoją w komentarzu (wznowiony albo edytowany szkic) – żeby po zmianie tablicy też dało się je usunąć.
+export function presentSuggestion(sentences: RecydywaSentence[], comment: string): string {
+  const text = sentences.map((s) => s.text).filter((t) => comment.includes(t)).join(' ');
+  return comment.includes(text) ? text : '';
 }

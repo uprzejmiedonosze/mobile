@@ -1,5 +1,6 @@
 ## RELEASE-CANDIDATE
 - Pismo z policji lub SM: dane zgłoszenia (numer, tablica, data, adres) są kolorowane według zgodności z pismem, a efekt postępowania – mandat, pouczenie lub zignorowane – widać od razu w kolorze statusu.
+- Nowe zgłoszenie pojazdu, który już zgłaszałeś: aplikacja proponuje zdanie o recydywie do komentarza – dodajesz je jednym dotknięciem i możesz cofnąć. Przy zgłoszeniu „Oba” nie ma takiej propozycji.
 
 ## v1.6.2 — 2026-12-10
 

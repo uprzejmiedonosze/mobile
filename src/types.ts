@@ -106,7 +106,11 @@ export type RecydywaInfo = {
   // poniżej progu (appsCnt<2 lub usersCnt<2) `reports` zawiera tylko własne zgłoszenia
   sharedHistory: boolean;
   reports: RecydywaEntry[];
+  // tylko przy `?appId=` (zdania do komentarza tego zgłoszenia); starszy serwer pola nie zwraca
+  suggestion?: RecydywaSentence[];
 };
+
+export type RecydywaSentence = { key: string; text: string };
 
 // GET /api/rest/recydywa/{plate}/gallery: ta sama historia ze zdjęciami jak na stronie pojazdu na webie
 export type RecydywaGallery = Omit<RecydywaInfo, 'reports'> & {

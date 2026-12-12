@@ -14,7 +14,7 @@ import {
 import { ApiError, isPhotoQuotaError, validIdToken } from '../api/udApi';
 import { fetchProfile } from '../api/user';
 import { log } from '../lib/log';
-import { commentWarning, dropMatchingExtension, clearFieldError, exifToIso, fmtLongDate, formLocks, hasRequiredPhotos, isExtensionDisabled, nextStepHint, ownSameDayReport, plural } from '../lib/reports';
+import { appendSentence, presentSuggestion, removeSentence, suggestionPlate, suggestionText, commentWarning, dropMatchingExtension, clearFieldError, exifToIso, fmtLongDate, formLocks, hasRequiredPhotos, isExtensionDisabled, nextStepHint, ownSameDayReport, plural } from '../lib/reports';
 import { DateTimeField } from '../components/DateTimeField';
 import { HtmlText } from '../components/HtmlText';
 import { MapPicker, type PickedPlace } from '../components/MapPicker';
@@ -39,7 +39,7 @@ import { useAuth } from '../store/useAuth';
 import { useNewReport } from '../store/useNewReport';
 import { toast } from '../store/useToast';
 import { ud, inputColors, ripple, switchColors } from '../theme';
-import type { Category, GeoAddress, PhotoItem, RecydywaEntry, RecydywaInfo } from '../types';
+import type { Category, GeoAddress, PhotoItem, RecydywaEntry, RecydywaInfo, RecydywaSentence } from '../types';
 
 type Extension = { title: string; price?: string; disabled?: boolean };
 type Groups = Record<string, { name: string }>;
@@ -146,6 +146,9 @@ export function NewReportScreen({ navigation, route }: any) {
   const [plateTouched, setPlateTouched] = useState(false); // web chowa wycinek tablicy po ręcznej zmianie numeru
   const [recydywa, setRecydywa] = useState<RecydywaInfo | null>(null);
   const [recydywa2, setRecydywa2] = useState<RecydywaInfo | null>(null);
+  // Zdania o recydywie do komentarza: odpowiedź (dla którego numeru i szkicu) oraz to, co użytkownik dodał.
+  const [suggestion, setSuggestion] = useState<{ plate: string; appId: string; sentences: RecydywaSentence[] } | null>(null);
+  const [added, setAdded] = useState<{ plate: string; text: string } | null>(null);
   const [weightWarning2, setWeightWarning2] = useState<string | null>(null);
   const [bylam, setBylam] = useState('byłam/em'); // odmiana przez płeć użytkownika
   const [patron, setPatron] = useState(PATRONEM_DEFAULT); // „Patronem/Patronką” – j.w.
@@ -284,6 +287,53 @@ export function NewReportScreen({ navigation, route }: any) {
     }, 700);
     return () => clearTimeout(t);
   }, [form.plateId, form.plateId2]);
+
+  // Sugestia do komentarza wymaga szkicu (`appId`); serwer liczy zgłoszenia sprzed jego daty, więc po zmianie daty pytamy ponownie.
+  const plateKey = suggestionPlate(form.plateId);
+  const appId = app?.id, appDate = app?.date;
+  const hasHistory = !!recydywa?.appsCnt;
+  useEffect(() => {
+    setSuggestion(null);
+    if (!appId || !hasHistory || plateKey.length < 4) return;
+    let stale = false;
+    const t = setTimeout(() => {
+      validIdToken().then((tok) => fetchRecydywa(plateKey, tok, appId)).then((r) => {
+        if (!stale) setSuggestion({ plate: plateKey, appId, sentences: r?.suggestion ?? [] });
+      }).catch(() => {});
+    }, 700);
+    return () => { stale = true; clearTimeout(t); };
+  }, [plateKey, appId, appDate, hasHistory]);
+  const sentences = suggestion && suggestion.plate === plateKey && suggestion.appId === appId ? suggestion.sentences : [];
+  // „Oba” zapisuje ten sam komentarz w obu zgłoszeniach, więc o historii jednego pojazdu nie wolno w nim pisać.
+  const offer = added || form.plateId2 ? '' : suggestionText(sentences, form.comment);
+
+  useEffect(() => {
+    const text = added ? '' : presentSuggestion(sentences, form.comment);
+    if (text) setAdded({ plate: plateKey, text });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy nowej odpowiedzi, nie przy pisaniu komentarza
+  }, [suggestion]);
+  // Zmiana tablicy (albo dołożenie drugiego pojazdu) zabiera tekst o poprzednim pojeździe.
+  useEffect(() => {
+    const both = !!form.plateId2;
+    if (!added || (added.plate === plateKey && !both)) return;
+    const rest = removeSentence(form.comment, added.text);
+    if (rest != null) set('comment', rest);
+    if (both) {
+      // przy „Oba” mówimy też o udanym usunięciu: tekst znika, choć użytkownik sam go dodał
+      if (rest == null) toast.error('Oba zgłoszenia mają ten sam komentarz – usuń z niego opis recydywy.');
+      else toast.info('Oba zgłoszenia mają ten sam komentarz, więc usunęliśmy z niego opis recydywy.');
+    } else if (rest == null) toast.error('Zmienił się pojazd – usuń z komentarza opis recydywy poprzedniego.');
+    setAdded(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plateKey, form.plateId2, added]);
+  const addSuggestion = () => { set('comment', appendSentence(form.comment, offer)); setAdded({ plate: plateKey, text: offer }); };
+  const undoSuggestion = () => {
+    if (!added) return;
+    const rest = removeSentence(form.comment, added.text);
+    if (rest == null) toast.info('Dodany tekst został zmieniony – usuń go z komentarza ręcznie.');
+    else set('comment', rest);
+    setAdded(null);
+  };
 
   // Ręcznie wpisany adres → współrzędne + miasto/województwo (bez nich backend nie ustali SM/Policji) – tylko gdy pinezki
   // jeszcze nie ma (zdjęcie bez GPS). Jak na webie: poprawka tekstu przy znanych współrzędnych nie przesuwa pinezki.
@@ -628,6 +678,17 @@ export function NewReportScreen({ navigation, route }: any) {
         {recydywa && recydywa.appsCnt > 0 ? (
           <Text style={{ color: ud.text, marginTop: 6 }}>❗ Ten pojazd był już zgłaszany: {plural(recydywa.appsCnt, ['wykroczeń', 'wykroczenie', 'wykroczenia'])}.</Text>
         ) : null}
+        {offer ? (
+          <View style={{ marginTop: 8 }}>
+            <Text style={{ color: ud.text }}>Dodać do komentarza: <Text style={{ fontStyle: 'italic' }}>„{offer}”</Text>?</Text>
+            <SuggestionButton title="Dodaj" onPress={addSuggestion} />
+          </View>
+        ) : added ? (
+          <View style={{ marginTop: 8 }}>
+            <Text style={{ color: ud.muted }}>Dodano do komentarza opis recydywy.</Text>
+            <SuggestionButton title="Cofnij" onPress={undoSuggestion} />
+          </View>
+        ) : null}
 
         {form.plateId2 ? (
           <>
@@ -812,6 +873,14 @@ function CategoryRow({ c, on, onPress, onMore }: { c: Category; on: boolean; onP
           <Text style={{ fontSize: 11, color: '#333', fontFamily: ud.fontBodyBold }}>WIĘCEJ…</Text>
         </Pressable>
       ) : null}
+    </Pressable>
+  );
+}
+
+function SuggestionButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" android_ripple={ripple} style={{ alignSelf: 'flex-start', overflow: 'hidden', marginTop: 6, paddingVertical: 8, paddingHorizontal: 20, borderRadius: ud.radiusPill, backgroundColor: ud.primaryContainer }}>
+      <Text style={{ color: ud.primary, fontFamily: ud.fontBodyBold }}>{title}</Text>
     </Pressable>
   );
 }

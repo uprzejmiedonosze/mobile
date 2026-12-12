@@ -1,4 +1,4 @@
-import { filterChips, fmtLongDate, fmtSent, fmtShortDate, plural, shortAddress, statusColor, hasRequiredPhotos, clearFieldError, formLocks, ownSameDayReport, plateHistory, imageVersion, withFallbackGps, recydywaBadge } from '../src/lib/reports';
+import { filterChips, fmtLongDate, fmtSent, fmtShortDate, plural, shortAddress, statusColor, hasRequiredPhotos, clearFieldError, formLocks, ownSameDayReport, plateHistory, imageVersion, withFallbackGps, recydywaBadge, appendSentence, presentSuggestion, removeSentence, suggestionPlate, suggestionText } from '../src/lib/reports';
 
 describe('reports helpers', () => {
   it('formats dates like the web list', () => {
@@ -142,5 +142,33 @@ describe('recydywaBadge', () => {
   it('przy jednej osobie pomija liczbę zgłaszających', () => {
     expect(recydywaBadge({ appsCnt: 3, usersCnt: 1 })).toEqual({ apps: 3, users: null });
     expect(recydywaBadge({ appsCnt: 5, usersCnt: 2 })).toEqual({ apps: 5, users: 2 });
+  });
+});
+
+describe('sugestia recydywy do komentarza', () => {
+  const sentences = [{ key: 'scale', text: 'Zdanie pierwsze.' }, { key: 'outcome', text: 'Zdanie drugie.' }];
+
+  it('proponuje tylko zdania, których nie ma w komentarzu', () => {
+    expect(suggestionText(sentences, '')).toBe('Zdanie pierwsze. Zdanie drugie.');
+    expect(suggestionText(sentences, 'Zdanie pierwsze.')).toBe('Zdanie drugie.');
+    expect(suggestionText([], '')).toBe('');
+  });
+
+  it('dopisuje i cofa bez ruszania tekstu autora', () => {
+    expect(appendSentence('', 'Nowe.')).toBe('Nowe.');
+    expect(appendSentence('Na chodniku!', 'Nowe.')).toBe('Na chodniku! Nowe.');
+    expect(appendSentence('Na chodniku ', 'Nowe.')).toBe('Na chodniku. Nowe.');
+    expect(removeSentence('Na chodniku. Nowe.', 'Nowe.')).toBe('Na chodniku.');
+    expect(removeSentence('Na chodniku. Nowe, poprawione.', 'Nowe.')).toBeNull();
+  });
+
+  it('rozpoznaje tekst dodany wcześniej do szkicu', () => {
+    expect(presentSuggestion(sentences, 'Opis. Zdanie pierwsze. Zdanie drugie.')).toBe('Zdanie pierwsze. Zdanie drugie.');
+    expect(presentSuggestion(sentences, 'Opis.')).toBe('');
+    expect(presentSuggestion(sentences, 'Zdanie drugie. Zdanie pierwsze.')).toBe('');
+  });
+
+  it('porównuje tablice bez spacji i wielkości liter', () => {
+    expect(suggestionPlate(' wa 12345 ')).toBe('WA12345');
   });
 });
