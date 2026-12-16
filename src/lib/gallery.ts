@@ -121,7 +121,12 @@ export async function pickPhotos(left: number, min = 1): Promise<PhotoItem[]> {
       if (!mlGranted || !a.assetId) return null;
       try {
         const info = await MediaLibrary.getAssetInfoAsync(a.assetId);
-        return info.location ?? null;
+        if (!info.location) return null;
+        // expo-media-library/legacy na iOS zwraca latitude/longitude jako stringi (MediaLibraryUtilities.swift: exportLocation),
+        // mimo że typy mówią number – bez konwersji normalizeGeo4() woła toFixed na stringu ("undefined is not a function").
+        const latitude = toNum(info.location.latitude);
+        const longitude = toNum(info.location.longitude);
+        return latitude != null && longitude != null ? { latitude, longitude } : null;
       } catch (e: any) {
         log.warn('galeria', `getAssetInfoAsync(${a.assetId}): ${String(e?.message ?? e).slice(0, 150)}`);
         return null;
