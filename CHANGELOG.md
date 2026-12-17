@@ -1,4 +1,6 @@
 ## RELEASE-CANDIDATE
+
+## v1.6.4 — 2026-12-17
 - iPhone: Live Photo po zmianie głównej klatki nie blokuje już dodawania zdjęcia do zgłoszenia.
 
 ## v1.6.3 — 2026-12-12
