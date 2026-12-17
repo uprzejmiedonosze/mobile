@@ -1,4 +1,5 @@
 ## RELEASE-CANDIDATE
+- iPhone: Live Photo po zmianie głównej klatki nie blokuje już dodawania zdjęcia do zgłoszenia.
 
 ## v1.6.3 — 2026-12-12
 - Pismo z policji lub SM: dane zgłoszenia (numer, tablica, data, adres) są kolorowane według zgodności z pismem, a efekt postępowania – mandat, pouczenie lub zignorowane – widać od razu w kolorze statusu.
